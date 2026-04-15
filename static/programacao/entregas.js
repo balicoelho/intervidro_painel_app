@@ -32,6 +32,7 @@ const dom = {
   filterZona:      document.getElementById("filter-zona"),
   filterBairro:    document.getElementById("filter-bairro"),
   filterUf:        document.getElementById("filter-uf"),
+  filterEntrega:   document.getElementById("filter-entrega"),
   filterEtapa:     document.getElementById("filter-etapa"),
   filterTexto:     document.getElementById("filter-texto"),
   btnClearFilters: document.getElementById("btn-clear-filters"),
@@ -97,7 +98,7 @@ function buildWeeks() {
   const monday = mondayOf(today);
   const weeks = [];
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 2; i++) {
     const start = addDays(monday, i * 7);
     const end   = addDays(start, 6);
     const label = i === 0
@@ -300,6 +301,7 @@ function applyFiltersAndRender() {
   const zona   = dom.filterZona.value || "__ALL__";
   const bairro = normalizeText(dom.filterBairro.value || "");
   const uf     = dom.filterUf.value || "__ALL__";
+  const dtEntrega = dom.filterEntrega.value || "";
   const etapa  = dom.filterEtapa.value || "__ALL__";
   const texto  = dom.filterTexto.value.trim().toLowerCase();
   const week   = state.weeks[state.activeWeek];
@@ -315,6 +317,7 @@ function applyFiltersAndRender() {
       return normalizeText(row.bairro || "").includes(bairro);
     })
     .filter((row) => uf === "__ALL__" || (row.uf || "") === uf)
+    .filter((row) => (dtEntrega ? isoFromBrDate(row.dt_conclusao) === dtEntrega : true))
     .filter((row) => etapa === "__ALL__" || (row.etapa || "") === etapa)
     .filter((row) => {
       if (!texto) return true;
@@ -411,6 +414,7 @@ function bindEvents() {
   dom.filterZona.addEventListener("change",  () => { state.page = 1; applyFiltersAndRender(); });
   dom.filterBairro.addEventListener("input", () => { state.page = 1; applyFiltersAndRender(); });
   dom.filterUf.addEventListener("change",    () => { state.page = 1; applyFiltersAndRender(); });
+  dom.filterEntrega.addEventListener("change",() => { state.page = 1; applyFiltersAndRender(); });
   dom.filterEtapa.addEventListener("change", () => { state.page = 1; applyFiltersAndRender(); });
   dom.filterTexto.addEventListener("input",  () => { state.page = 1; applyFiltersAndRender(); });
   dom.btnClearFilters.addEventListener("click", () => {

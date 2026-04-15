@@ -7,6 +7,7 @@ const COLUMNS = [
   { key: "percentual", label: "%" },
   { key: "aproveitamento", label: "Aproveitamento" },
   { key: "etapa", label: "Etapa" },
+  { key: "nome_cliente", label: "Cliente" },
   { key: "nome_produto", label: "Produto" },
   { key: "nome_produto_malha", label: "Matéria-prima" },
   { key: "qtde_produto", label: "Qtd Prod" },
