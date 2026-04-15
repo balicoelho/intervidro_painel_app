@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estoque — Painel Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --primary: #0f766e;
+      --primary-soft: #ccfbf1;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, #f4f7fb 0%, #eaf5f3 100%);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    h1 { font-size: 1.5rem; margin: 0; }
+
+    .actions { display: flex; gap: 10px; align-items: center; }
+
+    button {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    button.btn-secondary {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .value { font-size: 1.1rem; font-weight: 700; }
+
+    .status {
+      margin-bottom: 10px;
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .status.error { color: var(--danger); font-weight: 600; }
+
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .filtros input,
+    .filtros select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--card);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .filtros input:focus,
+    .filtros select:focus { border-color: var(--primary); }
+
+    #filtro-texto { min-width: 260px; }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.94rem;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--primary-soft);
+      color: #134e4a;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      cursor: pointer;
+      user-select: none;
+      text-align: left;
+    }
+    th:hover { background: #b2f0e8; }
+
+    th .sort-icon { margin-left: 5px; font-size: 0.75em; opacity: 0.7; }
+
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    tr.negativo td { background: var(--danger-bg) !important; color: #991b1b; }
+    tr.negativo:hover td { background: #fecaca !important; }
+
+    tr:not(.negativo):hover td { background: #f0fdf9; }
+
+    .empty { padding: 20px; color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item active" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/programacao">Programação</a>
+      <a class="nav-item" href="/entregas">Entregas</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <div class="header">
+      <h1>Dashboard de Estoque</h1>
+      <div class="actions">
+        <button id="btn-csv" class="btn-secondary" type="button">⬇ Exportar CSV</button>
+        <button id="refresh-btn" type="button">↻ Atualizar agora</button>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="label">Total de produtos</div>
+        <div class="value" id="total-produtos">0</div>
+      </div>
+      <div class="card">
+        <div class="label">Data da posição</div>
+        <div class="value" id="data-posicao">-</div>
+      </div>
+      <div class="card">
+        <div class="label">Última atualização</div>
+        <div class="value" id="ultima-atualizacao">-</div>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="filtros">
+      <input id="filtro-texto" type="text" placeholder="Buscar por código ou produto..." />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="cod">Cod <span class="sort-icon" id="si-cod"></span></th>
+            <th data-col="produto">Produto <span class="sort-icon" id="si-produto"></span></th>
+            <th data-col="saldo" style="text-align:right">Saldo <span class="sort-icon" id="si-saldo"></span></th>
+            <th data-col="previsao" style="text-align:right">Previsão de saída <span class="sort-icon" id="si-previsao"></span></th>
+            <th data-col="disponivel" style="text-align:right">Disponível <span class="sort-icon" id="si-disponivel"></span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" class="empty" style="display:none;">Sem dados para exibir.</div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_ESTOQUE = "/api/estoque";
+    const API_REFRESH = "/api/estoque/refresh";
+
+    let _todosItens = [];
+    let _ordenacao = { col: null, asc: true };
+
+    const COLS = {
+      cod:       r => r["cod"] ?? "",
+      produto:   r => r["descrição do produto"] ?? "",
+      saldo:     r => r["qtd chapa saldo"] ?? "",
+      previsao:  r => r["qtd chapa - previsao de saida"] ?? "",
+      disponivel:r => r["disponivel chapas"] ?? "",
+    };
+
+    function fmt(v) {
+      if (v === null || v === undefined || v === "") return "-";
+      if (typeof v === "number")
+        return v.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      return String(v);
+    }
+
+    function fmtDataIso(s) {
+      if (!s) return "-";
+      const d = new Date(s);
+      return isNaN(d) ? s : d.toLocaleString("pt-BR");
+    }
+
+    function filtrarEOrdenar() {
+      const q = document.getElementById("filtro-texto").value.trim().toLowerCase();
+
+      let lista = _todosItens.filter(r => {
+        if (q) {
+          const cod  = String(r["cod"] ?? "").toLowerCase();
+          const prod = String(r["descrição do produto"] ?? "").toLowerCase();
+          if (!cod.includes(q) && !prod.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (_ordenacao.col) {
+        const fn = COLS[_ordenacao.col];
+        lista = [...lista].sort((a, b) => {
+          const va = fn(a), vb = fn(b);
+          if (va === "" || va === null) return 1;
+          if (vb === "" || vb === null) return -1;
+          const cmp = va > vb ? 1 : va < vb ? -1 : 0;
+          return _ordenacao.asc ? cmp : -cmp;
+        });
+      }
+
+      renderTabela(lista);
+    }
+
+    function renderTabela(lista) {
+      const tbody = document.getElementById("tbody");
+      const empty = document.getElementById("empty");
+
+      if (!lista.length) {
+        tbody.innerHTML = "";
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+
+      tbody.innerHTML = lista.map(r => {
+        const disp = r["disponivel chapas"];
+        const negativo = typeof disp === "number" && disp < 0;
+        return `<tr class="${negativo ? "negativo" : ""}">
+          <td>${fmt(r["cod"])}</td>
+          <td>${fmt(r["descrição do produto"])}</td>
+          <td class="num">${fmt(r["qtd chapa saldo"])}</td>
+          <td class="num">${fmt(r["qtd chapa - previsao de saida"])}</td>
+          <td class="num">${fmt(disp)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.querySelectorAll("th[data-col]").forEach(th => {
+      th.addEventListener("click", () => {
+        const col = th.dataset.col;
+        if (_ordenacao.col === col) {
+          _ordenacao.asc = !_ordenacao.asc;
+        } else {
+          _ordenacao = { col, asc: true };
+        }
+        document.querySelectorAll(".sort-icon").forEach(el => el.textContent = "");
+        document.getElementById("si-" + col).textContent = _ordenacao.asc ? " ▲" : " ▼";
+        filtrarEOrdenar();
+      });
+    });
+
+    document.getElementById("filtro-texto").addEventListener("input", filtrarEOrdenar);
+
+    document.getElementById("btn-csv").addEventListener("click", () => {
+      const cabecalho = ["Cod", "Produto", "Saldo", "Previsão de saída", "Disponível"];
+      const keys = ["cod", "descrição do produto", "qtd chapa saldo", "qtd chapa - previsao de saida", "disponivel chapas"];
+
+      const linhas = [cabecalho.join(";")];
+      _todosItens.forEach(r => {
+        linhas.push(keys.map(k => {
+          const v = r[k] ?? "";
+          return typeof v === "number" ? String(v).replace(".", ",") : `"${String(v).replace(/"/g, '""')}"`;
+        }).join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `estoque_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function atualizarStatus(texto, erro = false) {
+      const el = document.getElementById("status");
+      el.textContent = texto;
+      el.classList.toggle("error", erro);
+    }
+
+    function aplicarDados(dados) {
+      document.getElementById("total-produtos").textContent = fmt(dados.total_produtos);
+      document.getElementById("data-posicao").textContent = fmt(dados.data_posicao);
+      document.getElementById("ultima-atualizacao").textContent = fmtDataIso(dados.ultima_atualizacao);
+
+      _todosItens = dados.itens || [];
+      filtrarEOrdenar();
+
+      if (dados.erro) {
+        atualizarStatus("Falha na última coleta: " + dados.erro, true);
+      } else if (dados.atualizando) {
+        atualizarStatus("Atualizando dados...");
+      } else {
+        atualizarStatus("Dados carregados com sucesso.");
+      }
+    }
+
+    async function carregarDados() {
+      try {
+        const res = await fetch(API_ESTOQUE);
+        if (res.status === 302 || res.redirected) { window.location.href = "/login"; return; }
+        aplicarDados(await res.json());
+      } catch {
+        atualizarStatus("Erro ao carregar dados do dashboard.", true);
+      }
+    }
+
+    const refreshBtn = document.getElementById("refresh-btn");
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      atualizarStatus("Atualizando dados manualmente...");
+      try {
+        const res = await fetch(API_REFRESH, { method: "POST" });
+        aplicarDados(await res.json());
+      } catch {
+        atualizarStatus("Erro ao atualizar dados manualmente.", true);
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    });
+
+    carregarDados();
+    setInterval(carregarDados, 60000);
+  </script>
+</body>
+</html>

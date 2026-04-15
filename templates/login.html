@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Painel Intervidro</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(160deg, #eef3f8 0%, #dce8f0 100%);
+      color: #1f2937;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(11, 79, 108, 0.12);
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      color: #0b4f6c;
+      letter-spacing: -0.5px;
+    }
+
+    .logo p {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: #6b7280;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      border-color: #0b4f6c;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: #0b4f6c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: #083d54; }
+
+    .error-box {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #9f1239;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .success-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #166534;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .forgot-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #6b7280;
+      text-decoration: none;
+    }
+
+    .forgot-link:hover { color: #0b4f6c; text-decoration: underline; }
+
+    .toggle-password {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #4b5563;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .toggle-password input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <h1>Intervidro</h1>
+      <p>Painel de Gestão</p>
+    </div>
+
+    {% if error %}
+      {% if "sucesso" in error.lower() or "redefinida" in error.lower() %}
+        <div class="success-box">{{ error }}</div>
+      {% else %}
+        <div class="error-box">{{ error }}</div>
+      {% endif %}
+    {% endif %}
+
+    <form method="post" action="/login">
+      <div class="form-group">
+        <label for="username">Usuário</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password">Senha</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <label class="toggle-password" for="show-password">
+          <input type="checkbox" id="show-password">
+          Mostrar senha
+        </label>
+      </div>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+
+    <a class="forgot-link" href="/forgot-password">Esqueci minha senha</a>
+  </div>
+  <script>
+    const passwordInput = document.getElementById("password");
+    const showPassword = document.getElementById("show-password");
+
+    if (passwordInput && showPassword) {
+      showPassword.addEventListener("change", () => {
+        passwordInput.type = showPassword.checked ? "text" : "password";
+      });
+    }
+  </script>
+</body>
+</html>

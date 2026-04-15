@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entregas por Semana — Painel Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/programacao/style.css">
+  <style>
+    .week-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .week-tab {
+      padding: 7px 14px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      color: var(--muted); white-space: nowrap;
+    }
+    .week-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .week-tab:hover:not(.active) { background: #eaf0f7; color: var(--text); }
+    .summary-cards {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .period-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    tfoot td { font-weight: 700; background: #f8fafc; }
+    .col-valor { text-align: right; }
+    .col-peso  { text-align: right; }
+    #data-table { font-size: 0.78rem; min-width: unset; width: 100%; }
+    #data-table thead th { padding: 6px 7px; font-size: 0.76rem; }
+    #data-table tbody td, #data-table tfoot td { padding: 5px 7px; font-size: 0.78rem; white-space: nowrap; }
+    .btn-clear-filters {
+      border: 0;
+      background: transparent;
+      color: #6b7280;
+      font-size: 0.82rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 2px;
+      align-self: end;
+    }
+    .btn-clear-filters:hover {
+      color: #374151;
+    }
+    @media (max-width: 1100px) { .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px)  { .summary-cards { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/programacao">Programação</a>
+      <a class="nav-item active" href="/entregas">Entregas</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div>
+      <h1>Entregas por Semana</h1>
+      <p class="muted">Última atualização: <span id="last-update">-</span></p>
+    </div>
+    <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+  </header>
+
+  <section class="summary-cards">
+    <article class="card">
+      <h2>OPs no Período</h2>
+      <p id="card-total-ops">0</p>
+    </article>
+    <article class="card">
+      <h2>Clientes Únicos</h2>
+      <p id="card-total-clientes">0</p>
+    </article>
+    <article class="card">
+      <h2>Valor Total (BRL)</h2>
+      <p id="card-valor-total">R$ 0,00</p>
+    </article>
+    <article class="card">
+      <h2>Peso Total (KG)</h2>
+      <p id="card-peso-total">0,00</p>
+    </article>
+  </section>
+
+  <section id="error-box" class="error hidden"></section>
+
+  <div class="week-tabs" id="week-tabs"></div>
+  <p class="period-label" id="period-label"></p>
+
+  <section class="filters">
+    <label>
+      Zona
+      <select id="filter-zona">
+        <option value="__ALL__">Todas as zonas</option>
+      </select>
+    </label>
+    <label>
+      Bairro
+      <input id="filter-bairro" type="text" placeholder="Digite o bairro">
+    </label>
+    <label>
+      UF
+      <select id="filter-uf">
+        <option value="__ALL__">Todas as UFs</option>
+      </select>
+    </label>
+    <label>
+      Etapa
+      <select id="filter-etapa"></select>
+    </label>
+    <label class="search">
+      Busca
+      <input id="filter-texto" type="text" placeholder="Cliente, OP ou pedido">
+    </label>
+    <button id="btn-clear-filters" class="btn-clear-filters" type="button">Limpar filtros</button>
+    <button id="btn-refresh">Atualizar agora</button>
+    <button id="btn-export">Exportar CSV</button>
+  </section>
+
+  <section class="table-wrap">
+    <table id="data-table">
+      <thead id="table-head"></thead>
+      <tbody id="table-body"></tbody>
+      <tfoot>
+        <tr>
+          <td id="footer-valor" colspan="100">Valor Total (filtrado): R$ 0,00</td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <section class="pagination">
+    <button id="btn-prev">Anterior</button>
+    <span id="page-info">Página 1</span>
+    <button id="btn-next">Próxima</button>
+  </section>
+
+  <script src="/static/programacao/entregas.js"></script>
+</body>
+</html>

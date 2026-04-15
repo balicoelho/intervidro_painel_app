@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Intervidro</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(160deg, #eef3f8 0%, #dce8f0 100%);
+      color: #1f2937;
+    }
+
+    nav {
+      background: #0b4f6c;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+    }
+
+    nav .brand {
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.1rem;
+      text-decoration: none;
+    }
+
+    nav .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    nav a.nav-link {
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    nav a.nav-link:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+    nav form { margin: 0; }
+
+    nav button.btn-logout {
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.8);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    nav button.btn-logout:hover { background: rgba(255,255,255,0.22); color: #fff; }
+
+    .page {
+      max-width: 900px;
+      margin: 56px auto;
+      padding: 0 24px;
+    }
+
+    .greeting {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .greeting h1 {
+      margin: 0;
+      font-size: 1.9rem;
+      color: #0b4f6c;
+    }
+
+    .greeting p {
+      margin: 8px 0 0;
+      color: #6b7280;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .dash-card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(11, 79, 108, 0.08);
+      padding: 28px 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 1.5px solid #e5edf2;
+    }
+
+    .dash-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(11, 79, 108, 0.14);
+      border-color: #0b4f6c;
+    }
+
+    .dash-card .icon {
+      font-size: 2rem;
+    }
+
+    .dash-card h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #0b4f6c;
+    }
+
+    .dash-card p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .dash-card .arrow {
+      margin-top: auto;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0b4f6c;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/estoque">Estoque</a>
+      <a class="nav-link" href="/programacao">Programação</a>
+      <a class="nav-link" href="/entregas">Entregas</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="greeting">
+      <h1>Painel de Gestão</h1>
+      <p>Bem-vindo, <strong>{{ user.username }}</strong>. Selecione um dashboard:</p>
+    </div>
+
+    <div class="grid">
+      <a class="dash-card" href="/estoque">
+        <div class="icon">📦</div>
+        <h2>Estoque — Matéria Prima</h2>
+        <p>Saldo de chapas, previsão de saída e disponibilidade de produtos por medida.</p>
+        <div class="arrow">Acessar →</div>
+      </a>
+
+      <a class="dash-card" href="/programacao">
+        <div class="icon">🏭</div>
+        <h2>Programação de Corte</h2>
+        <p>Ordens de produção em aberto, etapas, clientes e datas de entrega previstas.</p>
+        <div class="arrow">Acessar →</div>
+      </a>
+
+      <a class="dash-card" href="/entregas">
+        <div class="icon">🚚</div>
+        <h2>Entregas por Semana</h2>
+        <p>Visão semanal das entregas: clientes, zonas, valores e pesos por período.</p>
+        <div class="arrow">Acessar →</div>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

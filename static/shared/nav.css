@@ -1,0 +1,62 @@
+.app-nav {
+  background: #0b4f6c;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+
+.app-nav .nav-brand {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  letter-spacing: -0.2px;
+}
+
+.app-nav .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-nav a.nav-item {
+  color: rgba(255,255,255,0.75);
+  text-decoration: none;
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+
+.app-nav a.nav-item:hover,
+.app-nav a.nav-item.active {
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+}
+
+.app-nav form { margin: 0; }
+
+.app-nav .btn-logout {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.75);
+  border: 1px solid rgba(255,255,255,0.18);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  margin-left: 6px;
+}
+
+.app-nav .btn-logout:hover {
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Programação de Corte — Painel Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/programacao/style.css">
+</head>
+<body>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item active" href="/programacao">Programação</a>
+      <a class="nav-item" href="/entregas">Entregas</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div>
+      <h1>Ordens de Produção — Dashboard</h1>
+      <p class="muted">Última atualização: <span id="last-update">-</span></p>
+    </div>
+    <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+  </header>
+
+  <section class="cards">
+    <article class="card">
+      <h2>Total de OPs</h2>
+      <p id="card-total-ops">0</p>
+    </article>
+    <article class="card">
+      <h2>Total de Clientes Únicos</h2>
+      <p id="card-total-clientes">0</p>
+    </article>
+    <article class="card">
+      <h2>Ordens com Entrega Hoje</h2>
+      <p id="card-entrega-hoje">0</p>
+    </article>
+    <article class="card">
+      <h2>Próxima Atualização</h2>
+      <p id="card-proxima">-</p>
+    </article>
+  </section>
+
+  <section id="error-box" class="error hidden"></section>
+
+  <section class="filters">
+    <label>
+      # Mês
+      <select id="filter-mes"></select>
+    </label>
+    <label>
+      Etapa
+      <select id="filter-etapa"></select>
+    </label>
+    <label class="search">
+      Busca
+      <input id="filter-texto" type="text" placeholder="Cliente, OP ou pedido">
+    </label>
+    <label>
+      Data de Entrega
+      <input id="filter-entrega" type="date">
+    </label>
+    <label>
+      Data de Previsão de Corte
+      <input id="filter-previsao" type="date">
+    </label>
+    <button id="btn-refresh">Atualizar agora</button>
+    <button id="btn-export">Exportar CSV</button>
+  </section>
+
+  <section class="table-wrap">
+    <table id="data-table">
+      <thead id="table-head"></thead>
+      <tbody id="table-body"></tbody>
+      <tfoot>
+        <tr>
+          <td id="footer-total" colspan="100">Quantidade em Chapas (filtrado): 0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <section class="pagination">
+    <button id="btn-prev">Anterior</button>
+    <span id="page-info">Página 1</span>
+    <button id="btn-next">Próxima</button>
+  </section>
+
+  <script src="/static/programacao/app.js"></script>
+</body>
+</html>

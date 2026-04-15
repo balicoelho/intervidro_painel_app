@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+requests
+aiosqlite
+sqlalchemy[asyncio]
+passlib[bcrypt]
+jinja2
+apscheduler
+openpyxl
