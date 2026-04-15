@@ -2,20 +2,19 @@ const PAGE_SIZE = 10;
 const REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 
 const COLUMNS = [
-  { key: "num_op", label: "Número da OP" },
-  { key: "numero_pedido", label: "Número do Pedido" },
+  { key: "num_op", label: "OP" },
+  { key: "numero_pedido", label: "Pedido" },
   { key: "percentual", label: "%" },
   { key: "aproveitamento", label: "Aproveitamento" },
   { key: "etapa", label: "Etapa" },
-  { key: "nome_cliente", label: "Nome do Cliente" },
-  { key: "nome_produto", label: "Nome do Produto" },
-  { key: "nome_produto_malha", label: "Nome do Produto Malha" },
-  { key: "qtde_produto", label: "Quantidade do Produto" },
-  { key: "qtde_malha", label: "Quantidade do Produto Malha" },
-  { key: "dt_previsao", label: "Data de Previsão de Corte" },
-  { key: "dt_conclusao", label: "Data de Entrega" },
-  { key: "dt_inicio", label: "Data de Início" },
-  { key: "qtde_chapas", label: "Quantidade em Chapas" },
+  { key: "nome_produto", label: "Produto" },
+  { key: "nome_produto_malha", label: "Matéria-prima" },
+  { key: "qtde_produto", label: "Qtd Prod" },
+  { key: "qtde_malha", label: "Qtd MP" },
+  { key: "dt_previsao", label: "Dt Corte" },
+  { key: "dt_conclusao", label: "Dt Entrega" },
+  { key: "dt_inicio", label: "Dt Inicio" },
+  { key: "qtde_chapas", label: "Qtd MP Chapas" },
 ];
 
 const state = {

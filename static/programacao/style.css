@@ -130,18 +130,19 @@ thead th {
   top: 0;
   background: #eaf0f7;
   text-align: left;
-  padding: 10px;
+  padding: 6px 7px;
   border-bottom: 1px solid var(--border);
   cursor: pointer;
   white-space: nowrap;
+  font-size: 0.76rem;
 }
 
 tbody td,
 tfoot td {
-  padding: 8px 10px;
+  padding: 5px 7px;
   border-bottom: 1px solid #edf0f6;
   white-space: nowrap;
-  font-size: 0.94rem;
+  font-size: 0.78rem;
 }
 
 tbody tr:nth-child(even) {
