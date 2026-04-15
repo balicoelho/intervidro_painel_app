@@ -24,6 +24,7 @@ from .src.transformers import (
     transformar_ops,
 )
 from .state import DashboardState
+from dashboards.time_utils import now_recife
 
 logger = logging.getLogger(__name__)
 
@@ -144,8 +145,7 @@ def criar_refresh_func(state: DashboardState) -> Any:
             registros = _extrair_e_transformar(client)
             with state.lock:
                 state.data = registros
-                from datetime import datetime
-                state.last_update = datetime.now()
+                state.last_update = now_recife()
                 state.last_error = None
             logger.info("Atualização concluída: %d registro(s).", len(registros))
         except Exception as exc:

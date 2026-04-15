@@ -75,20 +75,20 @@ async def lifespan(app: FastAPI):
     app.state.programacao = DashboardState()
     enable_auto_refresh = _env_bool("DASHBOARD_ENABLE_AUTO_REFRESH", True)
     skip_initial_load = _env_bool("DASHBOARD_SKIP_INITIAL_LOAD", False)
-    refresh_interval = int(os.getenv("REFRESH_INTERVAL_MINUTES", "60"))
-
     app.state.programacao_auto_refresh = enable_auto_refresh
 
     try:
         refresh_func = criar_refresh_func(app.state.programacao)
         app.state.programacao_refresh_func = refresh_func
 
-        scheduler = RefreshScheduler(refresh_func, interval_minutes=refresh_interval)
+        scheduler = RefreshScheduler(refresh_func)
         app.state.programacao_scheduler = scheduler
 
         if enable_auto_refresh:
             scheduler.start()
-            logger.info("Scheduler de programação iniciado (intervalo: %d min).", refresh_interval)
+            logger.info(
+                "Scheduler de programação iniciado (hora em hora, das 06:00 às 19:00, Recife)."
+            )
 
         if not skip_initial_load:
             if enable_auto_refresh:

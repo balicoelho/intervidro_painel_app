@@ -44,7 +44,6 @@ const dom = {
   cardTotalOps: document.getElementById("card-total-ops"),
   cardTotalClientes: document.getElementById("card-total-clientes"),
   cardEntregaHoje: document.getElementById("card-entrega-hoje"),
-  cardProxima: document.getElementById("card-proxima"),
   lastUpdate: document.getElementById("last-update"),
   refreshBadge: document.getElementById("refresh-badge"),
   errorBox: document.getElementById("error-box"),
@@ -182,16 +181,6 @@ function renderCards(filtered) {
   dom.cardEntregaHoje.textContent = `${entregaHoje.length}`;
 
   dom.lastUpdate.textContent = state.status?.last_update || "-";
-  dom.cardProxima.textContent = buildNextUpdateText();
-}
-
-function buildNextUpdateText() {
-  if (!state.status?.next_update) return "-";
-  const next = parseDateBr(state.status.next_update);
-  if (!next) return state.status.next_update;
-  const diff = Math.round((next.getTime() - Date.now()) / 60000);
-  if (diff <= 0) return "a qualquer momento";
-  return `${diff} min`;
 }
 
 function renderTable(filtered) {
@@ -360,9 +349,6 @@ function init() {
   bindEvents();
   loadAll();
   setInterval(loadAll, REFRESH_INTERVAL_MS);
-  setInterval(() => {
-    dom.cardProxima.textContent = buildNextUpdateText();
-  }, 60000);
 }
 
 init();

@@ -1,9 +1,10 @@
 """Estado em memória do dashboard de estoque."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
 from threading import Lock
 from typing import Any
+
+from dashboards.time_utils import format_datetime_recife, now_recife
 
 
 @dataclass
@@ -42,7 +43,7 @@ class EstadoDashboard:
             self.total_produtos = dados["total_produtos"]
             self.total_bloqueados = dados["total_bloqueados"]
             self.data_posicao = dados["data_posicao"]
-            self.ultima_atualizacao = datetime.now().isoformat(timespec="seconds")
+            self.ultima_atualizacao = format_datetime_recife(now_recife())
             self.atualizando = False
             self.erro = None
 

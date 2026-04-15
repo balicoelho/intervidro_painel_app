@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from auth.dependencies import get_current_user
 from .state import DashboardState
+from dashboards.time_utils import format_datetime_recife, now_recife
 
 router = APIRouter()
 
@@ -69,16 +70,8 @@ async def api_programacao_status(
         if enable_auto_refresh and scheduler:
             state.next_update = scheduler.get_next_run_time()
         payload = {
-            "last_update": (
-                state.last_update.strftime("%d/%m/%Y %H:%M")
-                if state.last_update
-                else None
-            ),
-            "next_update": (
-                state.next_update.strftime("%d/%m/%Y %H:%M")
-                if state.next_update
-                else None
-            ),
+            "last_update": format_datetime_recife(state.last_update),
+            "next_update": format_datetime_recife(state.next_update),
             "total_records": len(state.data),
             "is_updating": state.is_updating,
             "last_error": state.last_error,
@@ -109,7 +102,7 @@ async def api_entregas_semana(
     request: Request,
     _user=Depends(get_current_user),
 ) -> JSONResponse:
-    today = date.today()
+    today = now_recife().date()
     start = today - timedelta(days=today.weekday())
     end = start + timedelta(weeks=5) - timedelta(days=1)
 

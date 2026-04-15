@@ -5,159 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Estoque — Painel Intervidro</title>
   <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260415b">
   <style>
-    :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --line: #e5e7eb;
-      --primary: #0f766e;
-      --primary-soft: #ccfbf1;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
-    }
-
-    * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      color: var(--text);
-      background: linear-gradient(160deg, #f4f7fb 0%, #eaf5f3 100%);
-      min-height: 100vh;
+      padding: 16px;
     }
 
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 24px;
-    }
-
-    .header {
+    .topbar .actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
     }
 
-    h1 { font-size: 1.5rem; margin: 0; }
-
-    .actions { display: flex; gap: 10px; align-items: center; }
-
-    button {
-      border: none;
-      background: var(--primary);
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-    button:disabled { opacity: 0.65; cursor: not-allowed; }
-    button.btn-secondary {
-      background: #fff;
-      color: var(--primary);
-      border: 1.5px solid var(--primary);
+    #btn-csv {
+      background: #166534;
     }
 
     .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
-    .value { font-size: 1.1rem; font-weight: 700; }
-
-    .status {
-      margin-bottom: 10px;
-      min-height: 22px;
+    .status-line {
+      margin-bottom: 12px;
       color: var(--muted);
-      font-size: 0.95rem;
-    }
-    .status.error { color: var(--danger); font-weight: 600; }
-
-    .filtros {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
+      font-size: 0.92rem;
+      min-height: 18px;
     }
 
-    .filtros input,
-    .filtros select {
-      height: 38px;
-      padding: 0 12px;
-      border: 1.5px solid var(--line);
-      border-radius: 8px;
-      font-size: 0.9rem;
-      color: var(--text);
-      background: var(--card);
-      outline: none;
-      transition: border-color 0.15s;
+    .status-line.error { color: var(--danger-text); }
+    .filters {
+      grid-template-columns: 1fr;
     }
-    .filtros input:focus,
-    .filtros select:focus { border-color: var(--primary); }
-
-    #filtro-texto { min-width: 260px; }
-
-    .table-wrap {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: auto;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    table {
+    .filters .search input {
       width: 100%;
-      border-collapse: collapse;
-      min-width: 700px;
+      min-width: 260px;
     }
-
-    th, td {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--line);
-      font-size: 0.94rem;
-      white-space: nowrap;
+    table { min-width: 700px; }
+    td.num { text-align: right; }
+    tr.negativo td { background: var(--warn) !important; color: #92400e; }
+    tr.negativo:hover td { background: #fde68a !important; }
+    .empty { padding: 16px; color: var(--muted); font-style: italic; }
+    thead th { user-select: none; }
+    thead th .sort-icon { margin-left: 5px; font-size: 0.75em; opacity: 0.7; }
+    @media (max-width: 640px) {
+      .topbar .actions { width: 100%; }
+      .topbar .actions button { flex: 1; }
+      .cards { grid-template-columns: 1fr; }
     }
-
-    th {
-      background: var(--primary-soft);
-      color: #134e4a;
-      font-weight: 700;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      cursor: pointer;
-      user-select: none;
-      text-align: left;
-    }
-    th:hover { background: #b2f0e8; }
-
-    th .sort-icon { margin-left: 5px; font-size: 0.75em; opacity: 0.7; }
-
-    td.num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    tr.negativo td { background: var(--danger-bg) !important; color: #991b1b; }
-    tr.negativo:hover td { background: #fecaca !important; }
-
-    tr:not(.negativo):hover td { background: #f0fdf9; }
-
-    .empty { padding: 20px; color: var(--muted); font-style: italic; }
   </style>
 </head>
 <body>
@@ -173,54 +67,52 @@
     </div>
   </nav>
 
-  <div class="container">
-
-    <div class="header">
+  <header class="topbar">
+    <div>
       <h1>Dashboard de Estoque</h1>
-      <div class="actions">
-        <button id="btn-csv" class="btn-secondary" type="button">⬇ Exportar CSV</button>
-        <button id="refresh-btn" type="button">↻ Atualizar agora</button>
-      </div>
+      <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
     </div>
-
-    <div class="cards">
-      <div class="card">
-        <div class="label">Total de produtos</div>
-        <div class="value" id="total-produtos">0</div>
-      </div>
-      <div class="card">
-        <div class="label">Data da posição</div>
-        <div class="value" id="data-posicao">-</div>
-      </div>
-      <div class="card">
-        <div class="label">Última atualização</div>
-        <div class="value" id="ultima-atualizacao">-</div>
-      </div>
+    <div class="actions">
+      <button id="refresh-btn" type="button">Atualizar agora</button>
+      <button id="btn-csv" type="button">Exportar CSV</button>
     </div>
+  </header>
 
-    <div id="status" class="status"></div>
+  <section class="cards">
+    <article class="card">
+      <h2>Total de Produtos</h2>
+      <p id="total-produtos">0</p>
+    </article>
+    <article class="card">
+      <h2>Data da Posição</h2>
+      <p id="data-posicao">-</p>
+    </article>
+  </section>
 
-    <div class="filtros">
-      <input id="filtro-texto" type="text" placeholder="Buscar por código ou produto..." />
-    </div>
+  <section id="status" class="status-line"></section>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th data-col="cod">Cod <span class="sort-icon" id="si-cod"></span></th>
-            <th data-col="produto">Produto <span class="sort-icon" id="si-produto"></span></th>
-            <th data-col="saldo" style="text-align:right">Saldo <span class="sort-icon" id="si-saldo"></span></th>
-            <th data-col="previsao" style="text-align:right">Previsão de saída <span class="sort-icon" id="si-previsao"></span></th>
-            <th data-col="disponivel" style="text-align:right">Disponível <span class="sort-icon" id="si-disponivel"></span></th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-      <div id="empty" class="empty" style="display:none;">Sem dados para exibir.</div>
-    </div>
+  <section class="filters">
+    <label class="search">
+      Busca
+      <input id="filtro-texto" type="text" placeholder="Código ou produto">
+    </label>
+  </section>
 
-  </div>
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-col="cod">Cod <span class="sort-icon" id="si-cod"></span></th>
+          <th data-col="produto">Produto <span class="sort-icon" id="si-produto"></span></th>
+          <th data-col="saldo" style="text-align:right">Saldo <span class="sort-icon" id="si-saldo"></span></th>
+          <th data-col="previsao" style="text-align:right">Previsão de saída <span class="sort-icon" id="si-previsao"></span></th>
+          <th data-col="disponivel" style="text-align:right">Disponível <span class="sort-icon" id="si-disponivel"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none;">Sem dados para exibir.</div>
+  </section>
 
   <script>
     const API_ESTOQUE = "/api/estoque";
@@ -231,7 +123,7 @@
 
     const COLS = {
       cod:       r => r["cod"] ?? "",
-      produto:   r => r["descrição do produto"] ?? "",
+      produto:   r => r["descrição do produto"] ?? r["descricao do produto"] ?? "",
       saldo:     r => r["qtd chapa saldo"] ?? "",
       previsao:  r => r["qtd chapa - previsao de saida"] ?? "",
       disponivel:r => r["disponivel chapas"] ?? "",
@@ -247,7 +139,15 @@
     function fmtDataIso(s) {
       if (!s) return "-";
       const d = new Date(s);
-      return isNaN(d) ? s : d.toLocaleString("pt-BR");
+      if (isNaN(d)) return s;
+      return new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Recife",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(d);
     }
 
     function filtrarEOrdenar() {
@@ -256,7 +156,7 @@
       let lista = _todosItens.filter(r => {
         if (q) {
           const cod  = String(r["cod"] ?? "").toLowerCase();
-          const prod = String(r["descrição do produto"] ?? "").toLowerCase();
+          const prod = String(r["descrição do produto"] ?? r["descricao do produto"] ?? "").toLowerCase();
           if (!cod.includes(q) && !prod.includes(q)) return false;
         }
         return true;
@@ -292,7 +192,7 @@
         const negativo = typeof disp === "number" && disp < 0;
         return `<tr class="${negativo ? "negativo" : ""}">
           <td>${fmt(r["cod"])}</td>
-          <td>${fmt(r["descrição do produto"])}</td>
+          <td>${fmt(r["descrição do produto"] ?? r["descricao do produto"])}</td>
           <td class="num">${fmt(r["qtd chapa saldo"])}</td>
           <td class="num">${fmt(r["qtd chapa - previsao de saida"])}</td>
           <td class="num">${fmt(disp)}</td>
@@ -323,7 +223,9 @@
       const linhas = [cabecalho.join(";")];
       _todosItens.forEach(r => {
         linhas.push(keys.map(k => {
-          const v = r[k] ?? "";
+          const v = k === "descrição do produto"
+            ? (r["descrição do produto"] ?? r["descricao do produto"] ?? "")
+            : (r[k] ?? "");
           return typeof v === "number" ? String(v).replace(".", ",") : `"${String(v).replace(/"/g, '""')}"`;
         }).join(";"));
       });
@@ -346,7 +248,7 @@
     function aplicarDados(dados) {
       document.getElementById("total-produtos").textContent = fmt(dados.total_produtos);
       document.getElementById("data-posicao").textContent = fmt(dados.data_posicao);
-      document.getElementById("ultima-atualizacao").textContent = fmtDataIso(dados.ultima_atualizacao);
+      document.getElementById("last-update").textContent = fmtDataIso(dados.ultima_atualizacao);
 
       _todosItens = dados.itens || [];
       filtrarEOrdenar();

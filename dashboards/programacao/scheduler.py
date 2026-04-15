@@ -12,15 +12,15 @@ from threading import Lock
 from typing import Callable
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from dashboards.time_utils import RECIFE_TZ
 
 
 class RefreshScheduler:
     """Encapsula o APScheduler para controlar o ciclo de atualização."""
 
-    def __init__(self, job_func: Callable[[], None], interval_minutes: int = 60) -> None:
+    def __init__(self, job_func: Callable[[], None]) -> None:
         self._job_func = job_func
-        self._interval_minutes = interval_minutes
-        self._scheduler = BackgroundScheduler()
+        self._scheduler = BackgroundScheduler(timezone=RECIFE_TZ)
         self._started = False
         self._lock = Lock()
 
@@ -32,8 +32,9 @@ class RefreshScheduler:
 
             self._scheduler.add_job(
                 self._job_func,
-                trigger="interval",
-                minutes=self._interval_minutes,
+                trigger="cron",
+                hour="6-19",
+                minute=0,
                 id="refresh_job",
                 replace_existing=True,
                 max_instances=1,
@@ -50,7 +51,7 @@ class RefreshScheduler:
             self._scheduler.add_job(
                 self._job_func,
                 trigger="date",
-                run_date=datetime.now(),
+                run_date=datetime.now(RECIFE_TZ),
                 id=f"refresh_now_{datetime.now().timestamp()}",
             )
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Programação de Corte — Painel Intervidro</title>
   <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260415b">
 </head>
 <body>
   <nav class="app-nav">
@@ -23,7 +23,7 @@
   <header class="topbar">
     <div>
       <h1>Ordens de Produção — Dashboard</h1>
-      <p class="muted">Última atualização: <span id="last-update">-</span></p>
+      <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
     </div>
     <div id="refresh-badge" class="badge hidden">Atualizando...</div>
   </header>
@@ -40,10 +40,6 @@
     <article class="card">
       <h2>Ordens com Entrega Hoje</h2>
       <p id="card-entrega-hoje">0</p>
-    </article>
-    <article class="card">
-      <h2>Próxima Atualização</h2>
-      <p id="card-proxima">-</p>
     </article>
   </section>
 
@@ -92,6 +88,6 @@
     <button id="btn-next">Próxima</button>
   </section>
 
-  <script src="/static/programacao/app.js"></script>
+  <script src="/static/programacao/app.js?v=20260415b"></script>
 </body>
 </html>
