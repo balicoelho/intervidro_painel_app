@@ -246,7 +246,10 @@
     }
 
     function aplicarDados(dados) {
-      document.getElementById("total-produtos").textContent = fmt(dados.total_produtos);
+      document.getElementById("total-produtos").textContent =
+        Number.isFinite(Number(dados.total_produtos))
+          ? String(Math.trunc(Number(dados.total_produtos)))
+          : fmt(dados.total_produtos);
       document.getElementById("data-posicao").textContent = fmt(dados.data_posicao);
       document.getElementById("last-update").textContent = fmtDataIso(dados.ultima_atualizacao);
 
