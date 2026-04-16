@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Painel Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -14,56 +15,6 @@
       background: linear-gradient(160deg, #eef3f8 0%, #dce8f0 100%);
       color: #1f2937;
     }
-
-    nav {
-      background: #0b4f6c;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 52px;
-    }
-
-    nav .brand {
-      color: #fff;
-      font-weight: 700;
-      font-size: 1.1rem;
-      text-decoration: none;
-    }
-
-    nav .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    nav a.nav-link {
-      color: rgba(255,255,255,0.8);
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      transition: background 0.15s;
-    }
-
-    nav a.nav-link:hover { background: rgba(255,255,255,0.12); color: #fff; }
-
-    nav form { margin: 0; }
-
-    nav button.btn-logout {
-      background: rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.8);
-      border: 1px solid rgba(255,255,255,0.2);
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    nav button.btn-logout:hover { background: rgba(255,255,255,0.22); color: #fff; }
 
     .page {
       max-width: 900px;
@@ -139,14 +90,14 @@
   </style>
 </head>
 <body>
-  <nav>
-    <a class="brand" href="/home">Intervidro</a>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
-      <a class="nav-link" href="/estoque">Estoque</a>
-      <a class="nav-link" href="/programacao">Programação</a>
-      <a class="nav-link" href="/entregas">Entregas</a>
-      <a class="nav-link" href="/entregas-kanban">Kanban Entregas</a>
-      <a class="nav-link" href="/comercial">Comercial</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/programacao">Programação</a>
+      <a class="nav-item" href="/entregas">Entregas</a>
+      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item" href="/comercial">Comercial</a>
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
