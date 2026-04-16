@@ -31,6 +31,7 @@ Mapeamento de campos confirmado pelos JSONs reais da API:
     → ListarClientes.codigo_cliente → nome_fantasia / razao_social
 """
 
+import html
 import logging
 import re
 import unicodedata
@@ -98,7 +99,7 @@ def construir_lookup_clientes(clientes: list[dict[str, Any]]) -> dict[int, str]:
         if not nome:
             nome = (cliente.get("razao_social") or "").strip()
 
-        lookup[int(codigo)] = nome or NAO_ENCONTRADO
+        lookup[int(codigo)] = html.unescape(nome) or NAO_ENCONTRADO
 
     logger.info("Lookup de clientes construído: %d entradas.", len(lookup))
     return lookup
@@ -122,7 +123,7 @@ def construir_lookup_produtos(produtos: list[dict[str, Any]]) -> dict[int, str]:
             continue
 
         descricao = (produto.get("descricao") or "").strip()
-        lookup[int(codigo)] = descricao or NAO_ENCONTRADO
+        lookup[int(codigo)] = html.unescape(descricao) or NAO_ENCONTRADO
 
     logger.info("Lookup de produtos construído: %d entradas.", len(lookup))
     return lookup
@@ -581,13 +582,13 @@ def enriquecer_op(
 
     return {
         "num_op": num_op,
-        "nome_cliente": nome_cliente,
+        "nome_cliente": html.unescape(nome_cliente or ""),
         "bairro": bairro,
         "cidade": cidade,
         "uf": uf,
         "zona": classificar_zona(bairro, cidade),
-        "nome_produto": nome_produto,
-        "nome_produto_malha": nome_produto_malha,
+        "nome_produto": html.unescape(nome_produto or ""),
+        "nome_produto_malha": html.unescape(nome_produto_malha or ""),
         "qtde_produto": qtde_produto,
         "qtde_malha": qtde_malha,
         "dt_previsao": dt_previsao,

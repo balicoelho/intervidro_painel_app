@@ -1,5 +1,7 @@
-const PAGE_SIZE = 20;
+﻿const PAGE_SIZE = 20;
 const REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+const REFRESH_TRACK_KEY = "iv_programacao_refresh_pending";
+const REFRESH_TRACK_TTL_MS = 15 * 60 * 1000;
 
 const COLUMNS = [
   { key: "nome_cliente", label: "Cliente" },
@@ -17,6 +19,8 @@ const state = {
   sortDir: "asc",
   status: null,
 };
+let _refreshWatchTimer = null;
+let _refreshBtnTimer = null;
 
 const dom = {
   filterMes: document.getElementById("filter-mes"),
@@ -71,6 +75,120 @@ function formatMonthKey(key) {
 
 function setLoading(isLoading) {
   dom.refreshBadge.classList.toggle("hidden", !isLoading);
+}
+
+function formatStatusError(rawMessage) {
+  const msg = String(rawMessage || "").trim();
+  if (!msg) return "";
+
+  if (msg.includes("REDUNDANT")) {
+    const wait = msg.match(/Aguarde\s+(\d+)\s+segundos/i);
+    if (wait?.[1]) {
+      return `Atualizacao bloqueada temporariamente pela API. Tente novamente em ${wait[1]} segundos.`;
+    }
+    return "Atualizacao bloqueada temporariamente pela API. Aguarde alguns segundos e tente novamente.";
+  }
+
+  return msg;
+}
+
+function readRefreshTrack() {
+  try {
+    const raw = localStorage.getItem(REFRESH_TRACK_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasActiveRefreshTrack() {
+  const track = readRefreshTrack();
+  if (!track?.started_at) return false;
+  return Date.now() - Number(track.started_at) <= REFRESH_TRACK_TTL_MS;
+}
+
+function setRefreshTrack(active) {
+  if (active) {
+    localStorage.setItem(
+      REFRESH_TRACK_KEY,
+      JSON.stringify({ started_at: Date.now() })
+    );
+    return;
+  }
+  localStorage.removeItem(REFRESH_TRACK_KEY);
+}
+
+function setRefreshButtonState(mode) {
+  if (_refreshBtnTimer) {
+    clearTimeout(_refreshBtnTimer);
+    _refreshBtnTimer = null;
+  }
+
+  if (mode === "loading") {
+    dom.btnRefresh.disabled = true;
+    dom.btnRefresh.classList.add("is-loading");
+    dom.btnRefresh.textContent = "Atualizando...";
+    return;
+  }
+
+  dom.btnRefresh.disabled = false;
+  dom.btnRefresh.classList.remove("is-loading");
+
+  if (mode === "success") {
+    dom.btnRefresh.textContent = "Atualizado";
+    _refreshBtnTimer = setTimeout(() => setRefreshButtonState("idle"), 2200);
+    return;
+  }
+
+  if (mode === "error") {
+    dom.btnRefresh.textContent = "Tentar novamente";
+    _refreshBtnTimer = setTimeout(() => setRefreshButtonState("idle"), 2800);
+    return;
+  }
+
+  dom.btnRefresh.textContent = "Atualizar agora";
+}
+
+function isRefreshRunning() {
+  return Boolean(state.status?.is_updating) || hasActiveRefreshTrack();
+}
+
+function applyRefreshUiFromState() {
+  const running = isRefreshRunning();
+  setLoading(running);
+  setRefreshButtonState(running ? "loading" : "idle");
+}
+
+function stopRefreshWatcher() {
+  if (_refreshWatchTimer) {
+    clearInterval(_refreshWatchTimer);
+    _refreshWatchTimer = null;
+  }
+}
+
+function startRefreshWatcher() {
+  if (_refreshWatchTimer) return;
+
+  _refreshWatchTimer = setInterval(async () => {
+    try {
+      await fetchStatus();
+      if (state.status?.is_updating) {
+        applyRefreshUiFromState();
+        return;
+      }
+      if (hasActiveRefreshTrack()) {
+        setRefreshTrack(false);
+        stopRefreshWatcher();
+        await loadAll();
+        setRefreshButtonState("success");
+      } else {
+        stopRefreshWatcher();
+        applyRefreshUiFromState();
+      }
+    } catch {
+      // Mantem o watcher ativo e tenta novamente no proximo ciclo.
+    }
+  }, 2000);
 }
 
 function uniqueSorted(values) {
@@ -162,7 +280,7 @@ function renderTable(rows) {
   });
 
   dom.footerTotal.textContent = `Registros filtrados: ${rows.length}`;
-  dom.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+  dom.pageInfo.textContent = `Pagina ${state.page} de ${totalPages}`;
   dom.btnPrev.disabled = state.page <= 1;
   dom.btnNext.disabled = state.page >= totalPages;
 }
@@ -221,10 +339,12 @@ async function fetchStatus() {
   const res = await fetch("/api/programacao/status");
   if (!res.ok) throw new Error("Falha ao buscar status");
   state.status = await res.json();
+  if (state.status?.is_updating) setRefreshTrack(true);
   dom.errorBox.classList.toggle("hidden", !state.status.last_error);
   dom.errorBox.textContent = state.status.last_error
-    ? `Última atualização falhou: ${state.status.last_error}`
+    ? `Ultima atualizacao falhou: ${formatStatusError(state.status.last_error)}`
     : "";
+  applyRefreshUiFromState();
 }
 
 async function fetchData() {
@@ -235,7 +355,6 @@ async function fetchData() {
 }
 
 async function loadAll() {
-  setLoading(true);
   try {
     await Promise.all([fetchData(), fetchStatus()]);
     repopulateFilters();
@@ -244,17 +363,29 @@ async function loadAll() {
     dom.errorBox.classList.remove("hidden");
     dom.errorBox.textContent = `Erro no carregamento: ${err.message}`;
   } finally {
-    setLoading(false);
+    if (isRefreshRunning()) startRefreshWatcher();
   }
 }
 
 async function refreshNow() {
-  setLoading(true);
+  if (isRefreshRunning()) return;
+  setRefreshTrack(true);
+  applyRefreshUiFromState();
+  startRefreshWatcher();
   try {
-    await fetch("/api/programacao/refresh", { method: "POST" });
-    setTimeout(loadAll, 3000);
+    const res = await fetch("/api/programacao/refresh", {
+      method: "POST",
+      keepalive: true,
+    });
+    if (!res.ok) throw new Error("Falha ao solicitar atualização");
+  } catch {
+    setRefreshTrack(false);
+    setRefreshButtonState("error");
+    stopRefreshWatcher();
+    dom.errorBox.classList.remove("hidden");
+    dom.errorBox.textContent = "Erro ao solicitar atualizacao manual.";
   } finally {
-    setLoading(false);
+    await loadAll();
   }
 }
 
@@ -272,6 +403,13 @@ function bindEvents() {
 }
 
 function init() {
+  if (hasActiveRefreshTrack()) {
+    setRefreshButtonState("loading");
+    setLoading(true);
+    startRefreshWatcher();
+  } else {
+    setRefreshButtonState("idle");
+  }
   bindEvents();
   loadAll();
   setInterval(loadAll, REFRESH_INTERVAL_MS);
