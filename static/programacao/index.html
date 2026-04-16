@@ -1,11 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Programação de Corte — Painel Intervidro</title>
   <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260415b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416c">
 </head>
 <body>
   <nav class="app-nav">
@@ -14,6 +14,8 @@
       <a class="nav-item" href="/estoque">Estoque</a>
       <a class="nav-item active" href="/programacao">Programação</a>
       <a class="nav-item" href="/entregas">Entregas</a>
+      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item" href="/comercial">Comercial</a>
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
@@ -25,7 +27,11 @@
       <h1>Ordens de Produção — Dashboard</h1>
       <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
     </div>
-    <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+    <div class="actions">
+      <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+      <button id="btn-refresh">Atualizar agora</button>
+      <button id="btn-export">Exportar CSV</button>
+    </div>
   </header>
 
   <section class="cards">
@@ -66,8 +72,6 @@
       Data de Previsão de Corte
       <input id="filter-previsao" type="date">
     </label>
-    <button id="btn-refresh">Atualizar agora</button>
-    <button id="btn-export">Exportar CSV</button>
   </section>
 
   <section class="table-wrap">
@@ -88,6 +92,8 @@
     <button id="btn-next">Próxima</button>
   </section>
 
-  <script src="/static/programacao/app.js?v=20260415b"></script>
+  <script src="/static/programacao/app.js?v=20260416c"></script>
 </body>
 </html>
+
+

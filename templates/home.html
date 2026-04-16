@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -145,6 +145,8 @@
       <a class="nav-link" href="/estoque">Estoque</a>
       <a class="nav-link" href="/programacao">Programação</a>
       <a class="nav-link" href="/entregas">Entregas</a>
+      <a class="nav-link" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-link" href="/comercial">Comercial</a>
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
@@ -159,26 +161,42 @@
 
     <div class="grid">
       <a class="dash-card" href="/estoque">
-        <div class="icon">📦</div>
+        <div class="icon">&#128230;</div>
         <h2>Estoque — Matéria Prima</h2>
         <p>Saldo de chapas, previsão de saída e disponibilidade de produtos por medida.</p>
-        <div class="arrow">Acessar →</div>
+        <div class="arrow">Acessar &rarr;</div>
       </a>
 
       <a class="dash-card" href="/programacao">
-        <div class="icon">🏭</div>
+        <div class="icon">&#127981;</div>
         <h2>Programação de Corte</h2>
         <p>Ordens de produção em aberto, etapas, clientes e datas de entrega previstas.</p>
-        <div class="arrow">Acessar →</div>
+        <div class="arrow">Acessar &rarr;</div>
       </a>
 
       <a class="dash-card" href="/entregas">
-        <div class="icon">🚚</div>
+        <div class="icon">&#128666;</div>
         <h2>Entregas por Semana</h2>
         <p>Visão semanal das entregas: clientes, zonas, valores e pesos por período.</p>
-        <div class="arrow">Acessar →</div>
+        <div class="arrow">Acessar &rarr;</div>
+      </a>
+
+      <a class="dash-card" href="/entregas-kanban">
+        <div class="icon">&#128203;</div>
+        <h2>Entregas Kanban</h2>
+        <p>Visão por dia útil e zona com cards de clientes e status de carga completa.</p>
+        <div class="arrow">Acessar &rarr;</div>
+      </a>
+
+      <a class="dash-card" href="/comercial">
+        <div class="icon">&#128188;</div>
+        <h2>Comercial</h2>
+        <p>Visão comercial com foco em cliente, pedido, etapa, corte e entrega.</p>
+        <div class="arrow">Acessar &rarr;</div>
       </a>
     </div>
   </div>
 </body>
 </html>
+
+

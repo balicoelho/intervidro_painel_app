@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -19,6 +19,10 @@
 
     #btn-csv {
       background: #166534;
+    }
+    #refresh-btn.is-loading {
+      opacity: 0.9;
+      cursor: wait;
     }
 
     .cards {
@@ -61,6 +65,8 @@
       <a class="nav-item active" href="/estoque">Estoque</a>
       <a class="nav-item" href="/programacao">Programação</a>
       <a class="nav-item" href="/entregas">Entregas</a>
+      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item" href="/comercial">Comercial</a>
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
@@ -117,13 +123,18 @@
   <script>
     const API_ESTOQUE = "/api/estoque";
     const API_REFRESH = "/api/estoque/refresh";
+    const REFRESH_TRACK_KEY = "iv_estoque_refresh_pending";
+    const REFRESH_TRACK_TTL_MS = 15 * 60 * 1000;
 
     let _todosItens = [];
     let _ordenacao = { col: null, asc: true };
+    let _isManualRefreshRunning = false;
+    let _refreshBtnTimer = null;
+    let _refreshWatchTimer = null;
 
     const COLS = {
       cod:       r => r["cod"] ?? "",
-      produto:   r => r["descrição do produto"] ?? r["descricao do produto"] ?? "",
+      produto:   r => r["descrição do produto"] ?? r["descriÃ§Ã£o do produto"] ?? r["descricao do produto"] ?? "",
       saldo:     r => r["qtd chapa saldo"] ?? "",
       previsao:  r => r["qtd chapa - previsao de saida"] ?? "",
       disponivel:r => r["disponivel chapas"] ?? "",
@@ -156,7 +167,7 @@
       let lista = _todosItens.filter(r => {
         if (q) {
           const cod  = String(r["cod"] ?? "").toLowerCase();
-          const prod = String(r["descrição do produto"] ?? r["descricao do produto"] ?? "").toLowerCase();
+          const prod = String(r["descrição do produto"] ?? r["descriÃ§Ã£o do produto"] ?? r["descricao do produto"] ?? "").toLowerCase();
           if (!cod.includes(q) && !prod.includes(q)) return false;
         }
         return true;
@@ -192,7 +203,7 @@
         const negativo = typeof disp === "number" && disp < 0;
         return `<tr class="${negativo ? "negativo" : ""}">
           <td>${fmt(r["cod"])}</td>
-          <td>${fmt(r["descrição do produto"] ?? r["descricao do produto"])}</td>
+          <td>${fmt(r["descrição do produto"] ?? r["descriÃ§Ã£o do produto"] ?? r["descricao do produto"])}</td>
           <td class="num">${fmt(r["qtd chapa saldo"])}</td>
           <td class="num">${fmt(r["qtd chapa - previsao de saida"])}</td>
           <td class="num">${fmt(disp)}</td>
@@ -209,7 +220,7 @@
           _ordenacao = { col, asc: true };
         }
         document.querySelectorAll(".sort-icon").forEach(el => el.textContent = "");
-        document.getElementById("si-" + col).textContent = _ordenacao.asc ? " ▲" : " ▼";
+        document.getElementById("si-" + col).textContent = _ordenacao.asc ? " â–²" : " â–¼";
         filtrarEOrdenar();
       });
     });
@@ -224,7 +235,7 @@
       _todosItens.forEach(r => {
         linhas.push(keys.map(k => {
           const v = k === "descrição do produto"
-            ? (r["descrição do produto"] ?? r["descricao do produto"] ?? "")
+            ? (r["descrição do produto"] ?? r["descriÃ§Ã£o do produto"] ?? r["descricao do produto"] ?? "")
             : (r[k] ?? "");
           return typeof v === "number" ? String(v).replace(".", ",") : `"${String(v).replace(/"/g, '""')}"`;
         }).join(";"));
@@ -245,6 +256,101 @@
       el.classList.toggle("error", erro);
     }
 
+    function readRefreshTrack() {
+      try {
+        const raw = localStorage.getItem(REFRESH_TRACK_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function hasActiveRefreshTrack() {
+      const track = readRefreshTrack();
+      if (!track?.started_at) return false;
+      return Date.now() - Number(track.started_at) <= REFRESH_TRACK_TTL_MS;
+    }
+
+    function setRefreshTrack(active) {
+      if (active) {
+        localStorage.setItem(
+          REFRESH_TRACK_KEY,
+          JSON.stringify({ started_at: Date.now() })
+        );
+        return;
+      }
+      localStorage.removeItem(REFRESH_TRACK_KEY);
+    }
+
+    function setRefreshButtonState(state) {
+      const refreshBtn = document.getElementById("refresh-btn");
+      if (_refreshBtnTimer) {
+        clearTimeout(_refreshBtnTimer);
+        _refreshBtnTimer = null;
+      }
+
+      if (state === "idle") {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove("is-loading");
+        refreshBtn.textContent = "Atualizar agora";
+        return;
+      }
+      if (state === "loading") {
+        refreshBtn.disabled = true;
+        refreshBtn.classList.add("is-loading");
+        refreshBtn.textContent = "Atualizando...";
+        return;
+      }
+      if (state === "success") {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove("is-loading");
+        refreshBtn.textContent = "Atualizado";
+        _refreshBtnTimer = setTimeout(() => setRefreshButtonState("idle"), 2500);
+        return;
+      }
+      if (state === "error") {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove("is-loading");
+        refreshBtn.textContent = "Tentar novamente";
+        _refreshBtnTimer = setTimeout(() => setRefreshButtonState("idle"), 3000);
+      }
+    }
+
+    function stopRefreshWatcher() {
+      if (_refreshWatchTimer) {
+        clearInterval(_refreshWatchTimer);
+        _refreshWatchTimer = null;
+      }
+    }
+
+    function startRefreshWatcher() {
+      if (_refreshWatchTimer) return;
+      _refreshWatchTimer = setInterval(async () => {
+        try {
+          const res = await fetch(API_ESTOQUE);
+          if (!res.ok) return;
+          const dados = await res.json();
+          const running = Boolean(dados?.atualizando);
+          if (running) {
+            setRefreshTrack(true);
+            setRefreshButtonState("loading");
+            return;
+          }
+          if (hasActiveRefreshTrack()) {
+            setRefreshTrack(false);
+            stopRefreshWatcher();
+            aplicarDados(dados);
+            setRefreshButtonState("success");
+          } else {
+            stopRefreshWatcher();
+            setRefreshButtonState("idle");
+          }
+        } catch {
+          // Tenta novamente no próximo ciclo.
+        }
+      }, 2000);
+    }
+
     function aplicarDados(dados) {
       document.getElementById("total-produtos").textContent =
         Number.isFinite(Number(dados.total_produtos))
@@ -259,8 +365,18 @@
       if (dados.erro) {
         atualizarStatus("Falha na última coleta: " + dados.erro, true);
       } else if (dados.atualizando) {
+        setRefreshTrack(true);
+        setRefreshButtonState("loading");
+        startRefreshWatcher();
         atualizarStatus("Atualizando dados...");
       } else {
+        if (hasActiveRefreshTrack()) {
+          setRefreshTrack(false);
+          setRefreshButtonState("success");
+          stopRefreshWatcher();
+        } else {
+          setRefreshButtonState("idle");
+        }
         atualizarStatus("Dados carregados com sucesso.");
       }
     }
@@ -275,22 +391,36 @@
       }
     }
 
-    const refreshBtn = document.getElementById("refresh-btn");
-    refreshBtn.addEventListener("click", async () => {
-      refreshBtn.disabled = true;
+    document.getElementById("refresh-btn").addEventListener("click", async () => {
+      if (_isManualRefreshRunning) return;
+      if (hasActiveRefreshTrack()) return;
+      _isManualRefreshRunning = true;
+      setRefreshTrack(true);
+      startRefreshWatcher();
+      setRefreshButtonState("loading");
       atualizarStatus("Atualizando dados manualmente...");
       try {
-        const res = await fetch(API_REFRESH, { method: "POST" });
+        const res = await fetch(API_REFRESH, { method: "POST", keepalive: true });
         aplicarDados(await res.json());
+        setRefreshButtonState("success");
       } catch {
+        setRefreshTrack(false);
+        stopRefreshWatcher();
         atualizarStatus("Erro ao atualizar dados manualmente.", true);
+        setRefreshButtonState("error");
       } finally {
-        refreshBtn.disabled = false;
+        _isManualRefreshRunning = false;
       }
     });
 
+    if (hasActiveRefreshTrack()) {
+      setRefreshButtonState("loading");
+      startRefreshWatcher();
+    }
     carregarDados();
     setInterval(carregarDados, 60000);
   </script>
 </body>
 </html>
+
+

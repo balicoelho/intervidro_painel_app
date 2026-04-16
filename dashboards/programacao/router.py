@@ -47,6 +47,38 @@ async def pagina_entregas(
     return FileResponse(str(STATIC_DIR / "entregas.html"))
 
 
+@router.get("/entregas-kanban")
+async def pagina_entregas_kanban(
+    request: Request,
+    _user=Depends(get_current_user),
+) -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+
+
+@router.get("/kanban-entregas")
+async def pagina_kanban_entregas_alias(
+    request: Request,
+    _user=Depends(get_current_user),
+) -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+
+
+@router.get("/entregas/kanban")
+async def pagina_entregas_kanban_alias(
+    request: Request,
+    _user=Depends(get_current_user),
+) -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+
+
+@router.get("/comercial")
+async def pagina_comercial(
+    request: Request,
+    _user=Depends(get_current_user),
+) -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "comercial.html"))
+
+
 @router.get("/api/programacao/data")
 async def api_programacao_data(
     request: Request,

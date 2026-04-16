@@ -30,6 +30,12 @@ body {
   margin-bottom: 14px;
 }
 
+.topbar .actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 h1 {
   margin: 0;
   font-size: 1.3rem;
@@ -106,6 +112,11 @@ button {
   font-weight: 600;
   color: #fff;
   background: var(--primary);
+}
+
+button.is-loading {
+  opacity: 0.9;
+  cursor: wait;
 }
 
 #btn-export {

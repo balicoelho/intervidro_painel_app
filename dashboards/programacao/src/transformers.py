@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 # Sentinela para campos não encontrados no lookup
 NAO_ENCONTRADO = "[NÃO ENCONTRADO]"
+SEM_PEDIDO_VENDA = "Sem pedido de venda"
 
 ETAPAS_POR_CODIGO: dict[str, str] = {
     "10": "A Produzir",
@@ -54,10 +55,14 @@ ETAPAS_POR_CODIGO: dict[str, str] = {
 # Regex para extrair o token de medida no formato L*A (ex: "3,21*2,40")
 _MEDIDA_RE = re.compile(r"^(\d+[,.]?\d*)\*(\d+[,.]?\d*)$")
 
-# Regex para extrair o número do pedido de venda do texto de observações.
-# Padrão observado: "...do item do pedido de venda nº 13399Observações..."
-# O \d+ é guloso e captura apenas os dígitos, parando antes de letras.
-_PEDIDO_OBS_RE = re.compile(r"pedido de venda n[oº°]?\s*(\d+)", re.IGNORECASE)
+# Regex para extrair número do pedido no texto de observações.
+# Cobre padrões já vistos no sistema:
+#   - "...pedido de venda nº 13399..."
+#   - "...PEDIDO 13796"
+_PEDIDO_OBS_RE = re.compile(
+    r"\bpedido(?:\s+de\s+venda)?(?:\s*[^\d]{0,18})?(\d{3,})(?!\d)",
+    re.IGNORECASE,
+)
 _APROVEITAMENTO_RE = re.compile(
     r"(\d{1,3})\s*%\s*(bom|otimo|ótimo|pessimo|péssimo|ruim)",
     re.IGNORECASE,
@@ -520,16 +525,19 @@ def enriquecer_op(
                 cidade = end.get("cidade", "")
                 uf = end.get("uf", "")
         else:
+            nome_cliente = SEM_PEDIDO_VENDA
             logger.warning(
                 "Pedido %s não encontrado no lookup de pedidos (OP %s).",
                 numero_pedido,
                 num_op,
             )
     else:
+        nome_cliente = SEM_PEDIDO_VENDA
         logger.warning(
             "Número de pedido não identificado no cObs da OP %s. "
-            "Nome do cliente ficará vazio.",
+            "Nome do cliente será '%s'.",
             num_op,
+            SEM_PEDIDO_VENDA,
         )
 
     # --- Valor BRL e Peso do pedido ---

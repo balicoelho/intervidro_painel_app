@@ -1,12 +1,17 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entregas por Semana — Painel Intervidro</title>
   <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260415b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416c">
   <style>
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
     .week-tabs {
       display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
     }
@@ -41,6 +46,19 @@
     .btn-clear-filters:hover {
       color: #374151;
     }
+    .view-link {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--primary);
+      background: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
     @media (max-width: 1100px) { .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px)  { .summary-cards { grid-template-columns: 1fr; } }
   </style>
@@ -52,6 +70,8 @@
       <a class="nav-item" href="/estoque">Estoque</a>
       <a class="nav-item" href="/programacao">Programação</a>
       <a class="nav-item active" href="/entregas">Entregas</a>
+      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item" href="/comercial">Comercial</a>
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
@@ -63,7 +83,12 @@
       <h1>Entregas por Semana</h1>
       <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
     </div>
-    <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+    <div class="topbar-actions">
+      <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+      <a class="view-link" href="/entregas-kanban">Ver Kanban</a>
+      <button id="btn-refresh">Atualizar agora</button>
+      <button id="btn-export">Exportar CSV</button>
+    </div>
   </header>
 
   <section class="summary-cards">
@@ -120,8 +145,6 @@
       <input id="filter-texto" type="text" placeholder="Cliente, OP ou pedido">
     </label>
     <button id="btn-clear-filters" class="btn-clear-filters" type="button">Limpar filtros</button>
-    <button id="btn-refresh">Atualizar agora</button>
-    <button id="btn-export">Exportar CSV</button>
   </section>
 
   <section class="table-wrap">
@@ -142,6 +165,8 @@
     <button id="btn-next">Próxima</button>
   </section>
 
-  <script src="/static/programacao/entregas.js?v=20260415b"></script>
+  <script src="/static/programacao/entregas.js?v=20260416c"></script>
 </body>
 </html>
+
+

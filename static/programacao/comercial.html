@@ -1,0 +1,111 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comercial - Painel Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416c">
+  <style>
+    .filters {
+      grid-template-columns: 160px 160px 1fr 170px 170px 170px;
+    }
+    @media (max-width: 1100px) {
+      .filters { grid-template-columns: 1fr 1fr; }
+      .filters .search { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/programacao">Programação</a>
+      <a class="nav-item" href="/entregas">Entregas</a>
+      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item active" href="/comercial">Comercial</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div>
+      <h1>Comercial</h1>
+      <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
+    </div>
+    <div class="actions">
+      <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+      <button id="btn-refresh">Atualizar agora</button>
+      <button id="btn-export">Exportar CSV</button>
+    </div>
+  </header>
+
+  <section class="cards">
+    <article class="card">
+      <h2>Total de Registros</h2>
+      <p id="card-total-registros">0</p>
+    </article>
+    <article class="card">
+      <h2>Clientes Unicos</h2>
+      <p id="card-total-clientes">0</p>
+    </article>
+    <article class="card">
+      <h2>Pedidos Unicos</h2>
+      <p id="card-total-pedidos">0</p>
+    </article>
+  </section>
+
+  <section id="error-box" class="error hidden"></section>
+
+  <section class="filters">
+    <label>
+      Mes
+      <select id="filter-mes"></select>
+    </label>
+    <label>
+      Etapa
+      <select id="filter-etapa"></select>
+    </label>
+    <label class="search">
+      Cliente
+      <input id="filter-cliente" type="text" placeholder="Nome do cliente">
+    </label>
+    <label>
+      Pedido
+      <input id="filter-pedido" type="text" placeholder="Numero do pedido">
+    </label>
+    <label>
+      Data Corte
+      <input id="filter-corte" type="date">
+    </label>
+    <label>
+      Data Entrega
+      <input id="filter-entrega" type="date">
+    </label>
+  </section>
+
+  <section class="table-wrap">
+    <table id="data-table">
+      <thead id="table-head"></thead>
+      <tbody id="table-body"></tbody>
+      <tfoot>
+        <tr>
+          <td id="footer-total" colspan="100">Registros filtrados: 0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <section class="pagination">
+    <button id="btn-prev">Anterior</button>
+    <span id="page-info">Pagina 1</span>
+    <button id="btn-next">Proxima</button>
+  </section>
+
+  <script src="/static/programacao/comercial.js?v=20260416b"></script>
+</body>
+</html>
+

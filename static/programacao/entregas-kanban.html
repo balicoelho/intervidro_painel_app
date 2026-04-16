@@ -1,0 +1,219 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entregas - Kanban</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416c">
+  <style>
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .view-link {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--primary);
+      background: #fff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .week-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .week-tab {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--muted);
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .week-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .board-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(260px, 1fr));
+      gap: 10px;
+      min-width: 1320px;
+      align-items: start;
+    }
+    .day-col {
+      background: #eef2f8;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      height: calc(100vh - 220px);
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .day-head {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 2px 2px 6px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+      padding-bottom: 8px;
+      padding-right: 2px;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+    .zone-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      min-height: max-content;
+    }
+    .zone-head {
+      padding: 8px 10px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .zone-body {
+      padding: 8px 10px;
+    }
+    .zone-subtitle {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .client-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .client-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: stretch;
+      font-size: 0.8rem;
+    }
+    .client-name {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      hyphens: auto;
+    }
+    .client-op {
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 500;
+      opacity: 0.82;
+      letter-spacing: 0.01em;
+      width: 100%;
+      text-align: right;
+    }
+    .zone-foot {
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .peso-total {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #374151;
+    }
+    .badge-ok {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #166534;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+    .empty-col {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-style: italic;
+      padding: 8px 2px;
+    }
+    @media (max-width: 1024px) {
+      .day-col {
+        height: calc(100vh - 200px);
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="app-nav">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/programacao">Programação</a>
+      <a class="nav-item" href="/entregas">Entregas</a>
+      <a class="nav-item active" href="/entregas-kanban">Kanban Entregas</a>
+      <a class="nav-item" href="/comercial">Comercial</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div>
+      <h1>Entregas</h1>
+      <p class="muted">Última atualização (Recife): <span id="last-update">-</span></p>
+    </div>
+    <div class="topbar-actions">
+      <div id="refresh-badge" class="badge hidden">Atualizando...</div>
+      <a class="view-link" href="/entregas">Ver Tabela</a>
+      <button id="btn-refresh">Atualizar agora</button>
+      <button id="btn-export">Exportar CSV</button>
+    </div>
+  </header>
+
+  <section id="error-box" class="error hidden"></section>
+  <div class="week-tabs" id="week-tabs"></div>
+  <div class="board-wrap">
+    <section class="board" id="board"></section>
+  </div>
+
+  <script src="/static/programacao/entregas-kanban.js?v=20260416b"></script>
+</body>
+</html>
+
