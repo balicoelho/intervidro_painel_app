@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entregas por Semana — Painel Intervidro</title>
-  <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416d">
+  <link rel="stylesheet" href="/static/shared/nav.css?v=20260427b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260427g">
   <style>
+    .app-nav.access-pending .nav-links { visibility: hidden; }
     .topbar-actions {
       display: flex;
       gap: 8px;
@@ -64,7 +65,7 @@
   </style>
 </head>
 <body>
-  <nav class="app-nav">
+  <nav class="app-nav access-pending">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
       <a class="nav-item" href="/estoque">Estoque</a>
@@ -159,13 +160,9 @@
     </table>
   </section>
 
-  <section class="pagination">
-    <button id="btn-prev">Anterior</button>
-    <span id="page-info">Página 1</span>
-    <button id="btn-next">Próxima</button>
-  </section>
-
-  <script src="/static/programacao/entregas.js?v=20260416c"></script>
+  <script src="/static/programacao/entregas.js?v=20260427a"></script>
+  <script src="/static/shared/table-scroll.js?v=20260427a"></script>
+  <script src="/static/shared/access.js?v=20260427b"></script>
 </body>
 </html>
 

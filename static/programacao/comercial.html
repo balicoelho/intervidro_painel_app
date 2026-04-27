@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comercial - Painel Intervidro</title>
-  <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416d">
+  <link rel="stylesheet" href="/static/shared/nav.css?v=20260427b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260427g">
   <style>
+    .app-nav.access-pending .nav-links { visibility: hidden; }
     .filters {
-      grid-template-columns: 160px 160px 1fr 170px 170px 170px;
+      grid-template-columns: 160px 160px 1fr 170px 170px 170px auto;
     }
     @media (max-width: 1100px) {
       .filters { grid-template-columns: 1fr 1fr; }
@@ -17,7 +18,7 @@
   </style>
 </head>
 <body>
-  <nav class="app-nav">
+  <nav class="app-nav access-pending">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
       <a class="nav-item" href="/estoque">Estoque</a>
@@ -67,7 +68,25 @@
     </label>
     <label>
       Etapa
-      <select id="filter-etapa"></select>
+      <div id="filter-etapa" class="multi-select">
+        <button
+          id="filter-etapa-toggle"
+          class="multi-select-toggle"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          <span id="filter-etapa-summary">Todas as etapas</span>
+          <span class="multi-select-caret">v</span>
+        </button>
+        <div id="filter-etapa-panel" class="multi-select-panel hidden">
+          <label class="checkbox-option checkbox-option-all">
+            <input id="filter-etapa-all" type="checkbox" checked>
+            <span>Selecionar todos</span>
+          </label>
+          <div id="filter-etapa-options" class="multi-select-options"></div>
+        </div>
+      </div>
     </label>
     <label class="search">
       Cliente
@@ -85,6 +104,7 @@
       Data Entrega
       <input id="filter-entrega" type="date">
     </label>
+    <button id="btn-clear-filters" class="btn-clear-filters" type="button">Limpar filtros</button>
   </section>
 
   <section class="table-wrap">
@@ -99,13 +119,9 @@
     </table>
   </section>
 
-  <section class="pagination">
-    <button id="btn-prev">Anterior</button>
-    <span id="page-info">Pagina 1</span>
-    <button id="btn-next">Proxima</button>
-  </section>
-
-  <script src="/static/programacao/comercial.js?v=20260416c"></script>
+  <script src="/static/programacao/comercial.js?v=20260427e"></script>
+  <script src="/static/shared/table-scroll.js?v=20260427a"></script>
+  <script src="/static/shared/access.js?v=20260427b"></script>
 </body>
 </html>
 

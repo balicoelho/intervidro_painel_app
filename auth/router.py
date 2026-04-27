@@ -7,7 +7,7 @@ import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +24,7 @@ from auth.service import (
     update_password,
     verify_password,
 )
+from auth.dependencies import role_home_path
 from auth.email_service import send_password_reset_email
 
 router = APIRouter()
@@ -44,7 +45,7 @@ async def raiz(request: Request, db: AsyncSession = Depends(get_db)):
     if token:
         user = await get_user_by_session_token(db, token)
         if user:
-            return RedirectResponse("/home", status_code=302)
+            return RedirectResponse(role_home_path(user), status_code=302)
     return RedirectResponse("/login", status_code=302)
 
 
@@ -56,7 +57,7 @@ async def login_get(request: Request, db: AsyncSession = Depends(get_db)):
     if token:
         user = await get_user_by_session_token(db, token)
         if user:
-            return RedirectResponse("/home", status_code=302)
+            return RedirectResponse(role_home_path(user), status_code=302)
     error = request.query_params.get("error", "")
     return templates.TemplateResponse(request, "login.html", {"error": error})
 
@@ -75,7 +76,7 @@ async def login_post(
     user_agent = request.headers.get("user-agent", "")
     token = await create_session(db, user.id, user_agent)
 
-    response = RedirectResponse("/home", status_code=303)
+    response = RedirectResponse(role_home_path(user), status_code=303)
     response.set_cookie(
         key="session_token",
         value=token,
@@ -109,7 +110,69 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)):
     user = await get_user_by_session_token(db, token)
     if not user:
         return RedirectResponse("/login", status_code=302)
-    return templates.TemplateResponse(request, "home.html", {"user": user})
+    dashboards = [
+        {
+            "key": "estoque",
+            "href": "/estoque",
+            "icon": "&#128230;",
+            "title": "Estoque — Matéria Prima",
+            "description": "Saldo de chapas, previsão de saída e disponibilidade de produtos por medida.",
+            "roles": {"admin", "pcp", "comercial"},
+        },
+        {
+            "key": "programacao",
+            "href": "/programacao",
+            "icon": "&#127981;",
+            "title": "Programação de Corte",
+            "description": "Ordens de produção em aberto, etapas, clientes e datas de entrega previstas.",
+            "roles": {"admin", "pcp"},
+        },
+        {
+            "key": "entregas",
+            "href": "/entregas",
+            "icon": "&#128666;",
+            "title": "Entregas por Semana",
+            "description": "Visão semanal das entregas: clientes, zonas, valores e pesos por período.",
+            "roles": {"admin", "pcp"},
+        },
+        {
+            "key": "entregas-kanban",
+            "href": "/entregas-kanban",
+            "icon": "&#128203;",
+            "title": "Entregas Kanban",
+            "description": "Visão por dia útil e zona com cards de clientes e status de carga completa.",
+            "roles": {"admin", "pcp", "comercial"},
+        },
+        {
+            "key": "comercial",
+            "href": "/comercial",
+            "icon": "&#128188;",
+            "title": "Comercial",
+            "description": "Visão comercial com foco em cliente, pedido, etapa, corte e entrega.",
+            "roles": {"admin", "pcp", "comercial"},
+        },
+    ]
+    role = getattr(user, "role", "pcp") or "pcp"
+    visible_dashboards = [item for item in dashboards if role in item["roles"]]
+    return templates.TemplateResponse(
+        request,
+        "home.html",
+        {"user": user, "dashboards": visible_dashboards},
+    )
+
+
+@router.get("/api/me")
+async def api_me(request: Request, db: AsyncSession = Depends(get_db)):
+    token = request.cookies.get("session_token")
+    if not token:
+        return JSONResponse({"detail": "Não autenticado."}, status_code=401)
+    user = await get_user_by_session_token(db, token)
+    if not user:
+        return JSONResponse({"detail": "Sessão inválida ou expirada."}, status_code=401)
+    return JSONResponse({
+        "username": user.username,
+        "role": getattr(user, "role", "pcp") or "pcp",
+    })
 
 
 # ── Esqueci a senha ───────────────────────────────────────────────────────────

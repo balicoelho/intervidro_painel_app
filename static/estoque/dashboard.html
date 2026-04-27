@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Estoque — Painel Intervidro</title>
-  <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416d">
+  <link rel="stylesheet" href="/static/shared/nav.css?v=20260427b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260427g">
   <style>
+    .app-nav.access-pending .nav-links { visibility: hidden; }
     body {
       padding: 16px;
     }
@@ -59,7 +60,7 @@
   </style>
 </head>
 <body>
-  <nav class="app-nav">
+  <nav class="app-nav access-pending">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
       <a class="nav-item active" href="/estoque">Estoque</a>
@@ -220,7 +221,7 @@
           _ordenacao = { col, asc: true };
         }
         document.querySelectorAll(".sort-icon").forEach(el => el.textContent = "");
-        document.getElementById("si-" + col).textContent = _ordenacao.asc ? " â–²" : " â–¼";
+        document.getElementById("si-" + col).textContent = _ordenacao.asc ? " ^" : " v";
         filtrarEOrdenar();
       });
     });
@@ -420,6 +421,8 @@
     carregarDados();
     setInterval(carregarDados, 60000);
   </script>
+  <script src="/static/shared/table-scroll.js?v=20260427a"></script>
+  <script src="/static/shared/access.js?v=20260427b"></script>
 </body>
 </html>
 

@@ -16,6 +16,20 @@ logger = logging.getLogger(__name__)
 HARDCODED_ADMIN_USERNAME = "admin"
 HARDCODED_ADMIN_EMAIL = "admin@intervidro.local"
 HARDCODED_ADMIN_PASSWORD = "Intervidro123"
+HARDCODED_ACCESS_USERS = [
+    {
+        "username": "comercial",
+        "email": "comercial@intervidro.local",
+        "password": "Intervidro123",
+        "role": "comercial",
+    },
+    {
+        "username": "pcp",
+        "email": "pcp@intervidro.local",
+        "password": "Intervidro123",
+        "role": "pcp",
+    },
+]
 PWD_CONTEXT = CryptContext(
     schemes=["pbkdf2_sha256", "bcrypt"],
     deprecated="auto",
@@ -121,6 +135,7 @@ async def ensure_hardcoded_admin(db: AsyncSession) -> None:
     if admin:
         admin.email = HARDCODED_ADMIN_EMAIL
         admin.password_hash = new_hash
+        admin.role = "admin"
         admin.is_active = True
         await db.commit()
         logger.info("Admin fixo '%s' atualizado.", HARDCODED_ADMIN_USERNAME)
@@ -131,11 +146,51 @@ async def ensure_hardcoded_admin(db: AsyncSession) -> None:
             username=HARDCODED_ADMIN_USERNAME,
             email=HARDCODED_ADMIN_EMAIL,
             password_hash=new_hash,
+            role="admin",
             is_active=True,
         )
     )
     await db.commit()
     logger.info("Admin fixo '%s' criado.", HARDCODED_ADMIN_USERNAME)
+
+
+async def ensure_hardcoded_access_users(db: AsyncSession) -> None:
+    """Garante os acessos fixos por perfil."""
+    for access_user in HARDCODED_ACCESS_USERS:
+        result = await db.execute(
+            select(User).where(User.username == access_user["username"])
+        )
+        user = result.scalar_one_or_none()
+        new_hash = hash_password(access_user["password"])
+
+        if user:
+            user.email = access_user["email"]
+            user.password_hash = new_hash
+            user.role = access_user["role"]
+            user.is_active = True
+            logger.info(
+                "Acesso fixo '%s' atualizado com perfil '%s'.",
+                access_user["username"],
+                access_user["role"],
+            )
+            continue
+
+        db.add(
+            User(
+                username=access_user["username"],
+                email=access_user["email"],
+                password_hash=new_hash,
+                role=access_user["role"],
+                is_active=True,
+            )
+        )
+        logger.info(
+            "Acesso fixo '%s' criado com perfil '%s'.",
+            access_user["username"],
+            access_user["role"],
+        )
+
+    await db.commit()
 
 
 # ── Tokens de reset de senha ──────────────────────────────────────────────────

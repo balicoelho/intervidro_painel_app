@@ -93,11 +93,9 @@
   <nav class="app-nav">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
-      <a class="nav-item" href="/estoque">Estoque</a>
-      <a class="nav-item" href="/programacao">Programação</a>
-      <a class="nav-item" href="/entregas">Entregas</a>
-      <a class="nav-item" href="/entregas-kanban">Kanban Entregas</a>
-      <a class="nav-item" href="/comercial">Comercial</a>
+      {% for dashboard in dashboards %}
+      <a class="nav-item" href="{{ dashboard.href }}">{{ dashboard.title.split('—')[0].strip() }}</a>
+      {% endfor %}
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
       </form>
@@ -111,40 +109,14 @@
     </div>
 
     <div class="grid">
-      <a class="dash-card" href="/estoque">
-        <div class="icon">&#128230;</div>
-        <h2>Estoque — Matéria Prima</h2>
-        <p>Saldo de chapas, previsão de saída e disponibilidade de produtos por medida.</p>
+      {% for dashboard in dashboards %}
+      <a class="dash-card" href="{{ dashboard.href }}">
+        <div class="icon">{{ dashboard.icon|safe }}</div>
+        <h2>{{ dashboard.title }}</h2>
+        <p>{{ dashboard.description }}</p>
         <div class="arrow">Acessar &rarr;</div>
       </a>
-
-      <a class="dash-card" href="/programacao">
-        <div class="icon">&#127981;</div>
-        <h2>Programação de Corte</h2>
-        <p>Ordens de produção em aberto, etapas, clientes e datas de entrega previstas.</p>
-        <div class="arrow">Acessar &rarr;</div>
-      </a>
-
-      <a class="dash-card" href="/entregas">
-        <div class="icon">&#128666;</div>
-        <h2>Entregas por Semana</h2>
-        <p>Visão semanal das entregas: clientes, zonas, valores e pesos por período.</p>
-        <div class="arrow">Acessar &rarr;</div>
-      </a>
-
-      <a class="dash-card" href="/entregas-kanban">
-        <div class="icon">&#128203;</div>
-        <h2>Entregas Kanban</h2>
-        <p>Visão por dia útil e zona com cards de clientes e status de carga completa.</p>
-        <div class="arrow">Acessar &rarr;</div>
-      </a>
-
-      <a class="dash-card" href="/comercial">
-        <div class="icon">&#128188;</div>
-        <h2>Comercial</h2>
-        <p>Visão comercial com foco em cliente, pedido, etapa, corte e entrega.</p>
-        <div class="arrow">Acessar &rarr;</div>
-      </a>
+      {% endfor %}
     </div>
   </div>
 </body>

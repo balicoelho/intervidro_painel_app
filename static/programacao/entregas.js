@@ -1,4 +1,3 @@
-﻿const PAGE_SIZE = 20;
 const REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const REFRESH_TRACK_KEY = "iv_programacao_refresh_pending";
 const REFRESH_TRACK_TTL_MS = 15 * 60 * 1000;
@@ -22,7 +21,6 @@ const state = {
   weeks: [],
   activeWeek: 0,
   filtered: [],
-  page: 1,
   sortKey: "dt_conclusao",
   sortDir: "asc",
   status: null,
@@ -45,9 +43,6 @@ const dom = {
   tableHead:       document.getElementById("table-head"),
   tableBody:       document.getElementById("table-body"),
   footerValor:     document.getElementById("footer-valor"),
-  pageInfo:        document.getElementById("page-info"),
-  btnPrev:         document.getElementById("btn-prev"),
-  btnNext:         document.getElementById("btn-next"),
   cardTotalOps:    document.getElementById("card-total-ops"),
   cardTotalClientes: document.getElementById("card-total-clientes"),
   cardValorTotal:  document.getElementById("card-valor-total"),
@@ -121,7 +116,6 @@ function renderWeekTabs() {
     btn.textContent = week.label;
     btn.addEventListener("click", () => {
       state.activeWeek = idx;
-      state.page = 1;
       renderWeekTabs();
       applyFiltersAndRender();
     });
@@ -148,6 +142,21 @@ function fmtKg(value) {
   const n = asNumber(value);
   if (n === null) return "";
   return n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+}
+
+function formatStatusError(rawMessage) {
+  const msg = String(rawMessage || "").trim();
+  if (!msg) return "";
+
+  if (msg.includes("REDUNDANT") || msg.includes("Consumo redundante")) {
+    const wait = msg.match(/Aguarde\s+(\d+)\s+segundos/i);
+    if (wait?.[1]) {
+      return `Atualização temporariamente bloqueada pela Omie. Tente novamente em ${wait[1]} segundos.`;
+    }
+    return "Atualização temporariamente bloqueada pela Omie. Aguarde alguns segundos e tente novamente.";
+  }
+
+  return msg;
 }
 
 function setLoading(isLoading) {
@@ -258,7 +267,7 @@ function renderHeader() {
   COLUMNS.forEach((col) => {
     const th = document.createElement("th");
     const isActive = state.sortKey === col.key;
-    const arrow = isActive ? (state.sortDir === "asc" ? " â–²" : " â–¼") : "";
+    const arrow = isActive ? (state.sortDir === "asc" ? " ^" : " v") : "";
     th.textContent = `${col.label}${arrow}`;
     if (col.align === "right") th.style.textAlign = "right";
     th.style.cursor = "pointer";
@@ -289,6 +298,16 @@ function normalizeText(value) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+}
+
+function normalizeEtapaLabel(value) {
+  return value === "Concluído" || value === "Concluido"
+    ? "Produção concluida"
+    : value;
+}
+
+function normalizeRowLabels(row) {
+  return { ...row, etapa: normalizeEtapaLabel(row.etapa) };
 }
 
 function repopulateEtapa() {
@@ -364,15 +383,8 @@ function renderCards(filtered) {
 }
 
 function renderTable(filtered) {
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  if (state.page > totalPages) state.page = totalPages;
-  if (state.page < 1) state.page = 1;
-
-  const start = (state.page - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(start, start + PAGE_SIZE);
-
   dom.tableBody.innerHTML = "";
-  pageRows.forEach((row) => {
+  filtered.forEach((row) => {
     const tr = document.createElement("tr");
     COLUMNS.forEach((col) => {
       const td = document.createElement("td");
@@ -394,10 +406,6 @@ function renderTable(filtered) {
   const totalValor = filtered.reduce((acc, r) => acc + (asNumber(r.valor_brl) ?? 0), 0);
   dom.footerValor.textContent =
     `Valor Total (filtrado): ${totalValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`;
-
-  dom.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
-  dom.btnPrev.disabled = state.page <= 1;
-  dom.btnNext.disabled = state.page >= totalPages;
 }
 
 function applyFiltersAndRender() {
@@ -474,7 +482,7 @@ async function fetchStatus() {
   if (state.status?.is_updating) setRefreshTrack(true);
   dom.errorBox.classList.toggle("hidden", !state.status.last_error);
   dom.errorBox.textContent = state.status.last_error
-    ? `Ultima atualizacao falhou: ${state.status.last_error}`
+    ? `Ultima atualizacao falhou: ${formatStatusError(state.status.last_error)}`
     : "";
   applyRefreshUiFromState();
 }
@@ -483,7 +491,7 @@ async function fetchData() {
   const res = await fetch("/api/entregas-semana");
   if (!res.ok) throw new Error("Falha ao buscar dados de entregas");
   const payload = await res.json();
-  state.raw = Array.isArray(payload.data) ? payload.data : [];
+  state.raw = Array.isArray(payload.data) ? payload.data.map(normalizeRowLabels) : [];
   state.periodo = payload.periodo || null;
 }
 
@@ -527,23 +535,20 @@ async function refreshNow() {
 }
 
 function bindEvents() {
-  dom.filterZona.addEventListener("change",  () => { state.page = 1; applyFiltersAndRender(); });
-  dom.filterBairro.addEventListener("input", () => { state.page = 1; applyFiltersAndRender(); });
-  dom.filterUf.addEventListener("change",    () => { state.page = 1; applyFiltersAndRender(); });
-  dom.filterEntrega.addEventListener("change",() => { state.page = 1; applyFiltersAndRender(); });
-  dom.filterEtapa.addEventListener("change", () => { state.page = 1; applyFiltersAndRender(); });
-  dom.filterTexto.addEventListener("input",  () => { state.page = 1; applyFiltersAndRender(); });
+  dom.filterZona.addEventListener("change",  applyFiltersAndRender);
+  dom.filterBairro.addEventListener("input", applyFiltersAndRender);
+  dom.filterUf.addEventListener("change",    applyFiltersAndRender);
+  dom.filterEntrega.addEventListener("change", applyFiltersAndRender);
+  dom.filterEtapa.addEventListener("change", applyFiltersAndRender);
+  dom.filterTexto.addEventListener("input",  applyFiltersAndRender);
   dom.btnClearFilters.addEventListener("click", () => {
     dom.filterZona.value = "__ALL__";
     dom.filterBairro.value = "";
     dom.filterUf.value = "__ALL__";
     dom.filterEtapa.value = "__ALL__";
     dom.filterTexto.value = "";
-    state.page = 1;
     applyFiltersAndRender();
   });
-  dom.btnPrev.addEventListener("click", () => { state.page -= 1; renderTable(state.filtered); });
-  dom.btnNext.addEventListener("click", () => { state.page += 1; renderTable(state.filtered); });
   dom.btnExport.addEventListener("click", exportCsv);
   dom.btnRefresh.addEventListener("click", refreshNow);
 }

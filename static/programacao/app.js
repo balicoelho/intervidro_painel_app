@@ -1,4 +1,3 @@
-﻿const PAGE_SIZE = 10;
 const REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const REFRESH_TRACK_KEY = "iv_programacao_refresh_pending";
 const REFRESH_TRACK_TTL_MS = 15 * 60 * 1000;
@@ -6,16 +5,15 @@ const REFRESH_TRACK_TTL_MS = 15 * 60 * 1000;
 const COLUMNS = [
   { key: "nome_cliente", label: "Cliente" },
   { key: "numero_pedido", label: "Pedido" },
-  { key: "nome_produto", label: "Produto" },
+  { key: "nome_produto_malha", label: "Materia-prima" },
   { key: "dt_previsao", label: "Dt corte" },
   { key: "qtde_chapas", label: "Qtd MP Chapas" },
   { key: "etapa", label: "Etapa" },
-  { key: "dt_inicio", label: "Dt Inicio" },
+  { key: "dt_inicio", label: "Dt entrada na produção" },
   { key: "dt_conclusao", label: "Dt Entrega" },
   { key: "percentual", label: "%" },
   { key: "aproveitamento", label: "Aproveitamento" },
   { key: "num_op", label: "OP" },
-  { key: "nome_produto_malha", label: "Materia-prima" },
   { key: "qtde_produto", label: "Qtd Prod" },
   { key: "qtde_malha", label: "Qtd MP" },
 ];
@@ -23,7 +21,6 @@ const COLUMNS = [
 const state = {
   raw: [],
   filtered: [],
-  page: 1,
   sortKey: "num_op",
   sortDir: "asc",
   status: null,
@@ -34,17 +31,20 @@ let _refreshBtnTimer = null;
 const dom = {
   filterMes: document.getElementById("filter-mes"),
   filterEtapa: document.getElementById("filter-etapa"),
+  filterEtapaToggle: document.getElementById("filter-etapa-toggle"),
+  filterEtapaSummary: document.getElementById("filter-etapa-summary"),
+  filterEtapaPanel: document.getElementById("filter-etapa-panel"),
+  filterEtapaAll: document.getElementById("filter-etapa-all"),
+  filterEtapaOptions: document.getElementById("filter-etapa-options"),
   filterTexto: document.getElementById("filter-texto"),
   filterEntrega: document.getElementById("filter-entrega"),
   filterPrevisao: document.getElementById("filter-previsao"),
+  btnClearFilters: document.getElementById("btn-clear-filters"),
   btnRefresh: document.getElementById("btn-refresh"),
   btnExport: document.getElementById("btn-export"),
   tableHead: document.getElementById("table-head"),
   tableBody: document.getElementById("table-body"),
   footerTotal: document.getElementById("footer-total"),
-  pageInfo: document.getElementById("page-info"),
-  btnPrev: document.getElementById("btn-prev"),
-  btnNext: document.getElementById("btn-next"),
   cardTotalOps: document.getElementById("card-total-ops"),
   cardTotalClientes: document.getElementById("card-total-clientes"),
   cardEntregaHoje: document.getElementById("card-entrega-hoje"),
@@ -94,6 +94,21 @@ function getQuantidadeCaixas(row) {
 
 function setLoading(isLoading) {
   dom.refreshBadge.classList.toggle("hidden", !isLoading);
+}
+
+function formatStatusError(rawMessage) {
+  const msg = String(rawMessage || "").trim();
+  if (!msg) return "";
+
+  if (msg.includes("REDUNDANT") || msg.includes("Consumo redundante")) {
+    const wait = msg.match(/Aguarde\s+(\d+)\s+segundos/i);
+    if (wait?.[1]) {
+      return `Atualização temporariamente bloqueada pela Omie. Tente novamente em ${wait[1]} segundos.`;
+    }
+    return "Atualização temporariamente bloqueada pela Omie. Aguarde alguns segundos e tente novamente.";
+  }
+
+  return msg;
 }
 
 function readRefreshTrack() {
@@ -223,9 +238,51 @@ function uniqueSorted(values) {
   );
 }
 
+function normalizeEtapaLabel(value) {
+  return value === "Concluído" || value === "Concluido"
+    ? "Produção concluida"
+    : value;
+}
+
+function normalizeRowLabels(row) {
+  return { ...row, etapa: normalizeEtapaLabel(row.etapa) };
+}
+
+function getSelectedEtapas() {
+  return [...dom.filterEtapaOptions.querySelectorAll('input[type="checkbox"]:checked')]
+    .map((input) => input.value)
+    .filter(Boolean);
+}
+
+function getAllEtapaInputs() {
+  return [...dom.filterEtapaOptions.querySelectorAll('input[type="checkbox"]')];
+}
+
+function updateEtapaSummary() {
+  const total = getAllEtapaInputs().length;
+  const selected = getSelectedEtapas();
+  const count = selected.length;
+
+  dom.filterEtapaAll.checked = total > 0 && count === total;
+  dom.filterEtapaAll.indeterminate = count > 0 && count < total;
+
+  if (count === 0 || count === total) {
+    dom.filterEtapaSummary.textContent = "Todas as etapas";
+    return;
+  }
+
+  dom.filterEtapaSummary.textContent =
+    count === 1 ? selected[0] : `${count} etapas selecionadas`;
+}
+
+function setEtapaPanelOpen(isOpen) {
+  dom.filterEtapaPanel.classList.toggle("hidden", !isOpen);
+  dom.filterEtapaToggle.setAttribute("aria-expanded", String(isOpen));
+}
+
 function repopulateFilters() {
   const currentMes = dom.filterMes.value || "__ALL__";
-  const currentEtapa = dom.filterEtapa.value || "__ALL__";
+  const currentEtapas = getSelectedEtapas();
 
   const meses = uniqueSorted(state.raw.map(monthKeyFromRow));
   const etapas = uniqueSorted(state.raw.map((r) => r.etapa));
@@ -235,13 +292,29 @@ function repopulateFilters() {
   dom.filterMes.add(allMesOption);
   meses.forEach((mes) => dom.filterMes.add(new Option(formatMonthKey(mes), mes)));
 
-  dom.filterEtapa.innerHTML = "";
-  const allEtapaOption = new Option("Todas as etapas", "__ALL__");
-  dom.filterEtapa.add(allEtapaOption);
-  etapas.forEach((etapa) => dom.filterEtapa.add(new Option(etapa, etapa)));
+  dom.filterEtapaOptions.innerHTML = "";
+  etapas.forEach((etapa) => {
+    const id = `filter-etapa-${String(etapa).replace(/[^a-z0-9_-]+/gi, "-")}`;
+    const label = document.createElement("label");
+    label.className = "checkbox-option";
+    label.htmlFor = id;
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = id;
+    input.value = etapa;
+    input.checked = currentEtapas.includes(etapa);
+
+    const text = document.createElement("span");
+    text.textContent = etapa;
+
+    label.appendChild(input);
+    label.appendChild(text);
+    dom.filterEtapaOptions.appendChild(label);
+  });
 
   dom.filterMes.value = meses.includes(currentMes) ? currentMes : "__ALL__";
-  dom.filterEtapa.value = etapas.includes(currentEtapa) ? currentEtapa : "__ALL__";
+  updateEtapaSummary();
 }
 
 function matchesSearch(row, searchText) {
@@ -287,15 +360,8 @@ function renderCards(filtered) {
 }
 
 function renderTable(filtered) {
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  if (state.page > totalPages) state.page = totalPages;
-  if (state.page < 1) state.page = 1;
-
-  const start = (state.page - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(start, start + PAGE_SIZE);
-
   dom.tableBody.innerHTML = "";
-  pageRows.forEach((row) => {
+  filtered.forEach((row) => {
     const tr = document.createElement("tr");
     if (getQuantidadeCaixas(row) === 0) {
       tr.classList.add("row-zero");
@@ -313,22 +379,20 @@ function renderTable(filtered) {
   const totalCaixas = filtered.reduce((acc, row) => acc + getQuantidadeCaixas(row), 0);
   dom.footerTotal.textContent =
     `Quantidade em Chapas (filtrado): ${totalCaixas.toFixed(4)}`;
-
-  dom.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
-  dom.btnPrev.disabled = state.page <= 1;
-  dom.btnNext.disabled = state.page >= totalPages;
 }
 
 function applyFiltersAndRender() {
   const mes = dom.filterMes.value || "__ALL__";
-  const etapa = dom.filterEtapa.value || "__ALL__";
+  const selectedEtapas = getSelectedEtapas();
+  const totalEtapas = getAllEtapaInputs().length;
+  const etapas = selectedEtapas.length === totalEtapas ? [] : selectedEtapas;
   const texto = dom.filterTexto.value.trim();
   const dtEntrega = dom.filterEntrega.value || "";
   const dtPrevisao = dom.filterPrevisao.value || "";
 
   state.filtered = state.raw
     .filter((row) => (mes === "__ALL__" ? true : monthKeyFromRow(row) === mes))
-    .filter((row) => (etapa === "__ALL__" ? true : (row.etapa || "") === etapa))
+    .filter((row) => (etapas.length ? etapas.includes(row.etapa || "") : true))
     .filter((row) => (dtEntrega ? isoFromBrDate(row.dt_conclusao) === dtEntrega : true))
     .filter((row) => (dtPrevisao ? isoFromBrDate(row.dt_previsao) === dtPrevisao : true))
     .filter((row) => matchesSearch(row, texto))
@@ -381,7 +445,7 @@ async function fetchStatus() {
   if (state.status?.is_updating) setRefreshTrack(true);
   dom.errorBox.classList.toggle("hidden", !state.status.last_error);
   dom.errorBox.textContent = state.status.last_error
-    ? `Última atualização falhou: ${state.status.last_error}`
+    ? `Última atualização falhou: ${formatStatusError(state.status.last_error)}`
     : "";
   applyRefreshUiFromState();
 }
@@ -390,7 +454,7 @@ async function fetchData() {
   const res = await fetch("/api/programacao/data");
   if (!res.ok) throw new Error("Falha ao buscar dados");
   const payload = await res.json();
-  state.raw = Array.isArray(payload.data) ? payload.data : [];
+  state.raw = Array.isArray(payload.data) ? payload.data.map(normalizeRowLabels) : [];
 }
 
 async function loadAll() {
@@ -430,32 +494,49 @@ async function refreshNow() {
 
 function bindEvents() {
   dom.filterMes.addEventListener("change", () => {
-    state.page = 1;
     applyFiltersAndRender();
   });
-  dom.filterEtapa.addEventListener("change", () => {
-    state.page = 1;
+  dom.filterEtapaToggle.addEventListener("click", () => {
+    setEtapaPanelOpen(dom.filterEtapaPanel.classList.contains("hidden"));
+  });
+  dom.filterEtapaAll.addEventListener("change", () => {
+    const checked = dom.filterEtapaAll.checked;
+    getAllEtapaInputs().forEach((input) => {
+      input.checked = checked;
+    });
+    updateEtapaSummary();
     applyFiltersAndRender();
+  });
+  dom.filterEtapaOptions.addEventListener("change", () => {
+    updateEtapaSummary();
+    applyFiltersAndRender();
+  });
+  document.addEventListener("click", (event) => {
+    if (!dom.filterEtapa.contains(event.target)) setEtapaPanelOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setEtapaPanelOpen(false);
   });
   dom.filterTexto.addEventListener("input", () => {
-    state.page = 1;
     applyFiltersAndRender();
   });
   dom.filterEntrega.addEventListener("change", () => {
-    state.page = 1;
     applyFiltersAndRender();
   });
   dom.filterPrevisao.addEventListener("change", () => {
-    state.page = 1;
     applyFiltersAndRender();
   });
-  dom.btnPrev.addEventListener("click", () => {
-    state.page -= 1;
-    renderTable(state.filtered);
-  });
-  dom.btnNext.addEventListener("click", () => {
-    state.page += 1;
-    renderTable(state.filtered);
+  dom.btnClearFilters.addEventListener("click", () => {
+    dom.filterMes.value = "__ALL__";
+    dom.filterTexto.value = "";
+    dom.filterEntrega.value = "";
+    dom.filterPrevisao.value = "";
+    getAllEtapaInputs().forEach((input) => {
+      input.checked = true;
+    });
+    updateEtapaSummary();
+    setEtapaPanelOpen(false);
+    applyFiltersAndRender();
   });
   dom.btnExport.addEventListener("click", exportCsv);
   dom.btnRefresh.addEventListener("click", refreshNow);

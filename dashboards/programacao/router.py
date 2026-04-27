@@ -8,9 +8,10 @@ from threading import Thread
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from auth.dependencies import get_current_user
+from auth.dependencies import require_roles, require_roles_api
+from auth.html_access import render_static_page_for_user
 from .state import DashboardState
 from dashboards.time_utils import format_datetime_recife, now_recife
 
@@ -34,55 +35,55 @@ def _get_enable_auto_refresh(request: Request) -> bool:
 @router.get("/programacao")
 async def pagina_programacao(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "index.html"))
+    _user=Depends(require_roles("pcp")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "index.html", _user)
 
 
 @router.get("/entregas")
 async def pagina_entregas(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "entregas.html"))
+    _user=Depends(require_roles("pcp")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "entregas.html", _user)
 
 
 @router.get("/entregas-kanban")
 async def pagina_entregas_kanban(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+    _user=Depends(require_roles("comercial")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
 
 @router.get("/kanban-entregas")
 async def pagina_kanban_entregas_alias(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+    _user=Depends(require_roles("comercial")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
 
 @router.get("/entregas/kanban")
 async def pagina_entregas_kanban_alias(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "entregas-kanban.html"))
+    _user=Depends(require_roles("comercial")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
 
 @router.get("/comercial")
 async def pagina_comercial(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "comercial.html"))
+    _user=Depends(require_roles("comercial")),
+) -> HTMLResponse:
+    return render_static_page_for_user(STATIC_DIR / "comercial.html", _user)
 
 
 @router.get("/api/programacao/data")
 async def api_programacao_data(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     state: DashboardState = _get_state(request)
     with state.lock:
@@ -92,7 +93,7 @@ async def api_programacao_data(
 @router.get("/api/programacao/status")
 async def api_programacao_status(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     state: DashboardState = _get_state(request)
     enable_auto_refresh = _get_enable_auto_refresh(request)
@@ -114,7 +115,7 @@ async def api_programacao_status(
 @router.post("/api/programacao/refresh")
 async def api_programacao_refresh(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     enable_auto_refresh = _get_enable_auto_refresh(request)
     scheduler = _get_scheduler(request)
@@ -132,7 +133,7 @@ async def api_programacao_refresh(
 @router.get("/api/entregas-semana")
 async def api_entregas_semana(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     today = now_recife().date()
     start = today - timedelta(days=today.weekday())

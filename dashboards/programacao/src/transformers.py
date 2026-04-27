@@ -49,7 +49,7 @@ ETAPAS_POR_CODIGO: dict[str, str] = {
     "10": "A Produzir",
     "20": "Corte",
     "30": "Lapidação",
-    "40": "Concluído",
+    "40": "Produção concluida",
     "60": "Expedição",
 }
 

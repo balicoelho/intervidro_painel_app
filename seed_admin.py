@@ -58,6 +58,7 @@ async def main() -> None:
             print(f"Usuário '{username}' já existe. Atualizando senha e e-mail...")
             existing.email = email.lower()
             existing.password_hash = hash_password(password)
+            existing.role = "admin"
             existing.is_active = True
             await db.commit()
             print(f"Usuário '{username}' atualizado com sucesso.")
@@ -66,6 +67,7 @@ async def main() -> None:
                 username=username,
                 email=email.lower(),
                 password_hash=hash_password(password),
+                role="admin",
                 is_active=True,
             )
             db.add(user)

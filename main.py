@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação: startup e shutdown."""
-    from auth.service import ensure_hardcoded_admin
+    from auth.service import ensure_hardcoded_access_users, ensure_hardcoded_admin
     from db.engine import AsyncSessionLocal, create_tables
     from dashboards.estoque.state import EstadoDashboard
     from dashboards.estoque.pipeline import atualizar_cache, loop_atualizacao
@@ -60,6 +60,7 @@ async def lifespan(app: FastAPI):
     logger.info("Tabelas do banco verificadas/criadas.")
     async with AsyncSessionLocal() as db:
         await ensure_hardcoded_admin(db)
+        await ensure_hardcoded_access_users(db)
     logger.info("Usuário admin fixo garantido.")
 
     # ── Estoque ───────────────────────────────────────────────────────────────

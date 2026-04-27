@@ -21,7 +21,7 @@ REQUEST_TIMEOUT = 30
 # Base number of retries for network/server instability
 REQUEST_RETRIES = 4
 # Extra retries reserved for temporary Omie throttle errors (REDUNDANT)
-REDUNDANT_EXTRA_RETRIES = 2
+REDUNDANT_EXTRA_RETRIES = 4
 # Exponential backoff base (seconds)
 RETRY_BACKOFF_BASE = 1.0
 # Default/max wait when Omie asks to "aguarde X segundos"
@@ -104,7 +104,13 @@ class OmieAPIClient:
                 continue
 
             redundant_wait = self._extract_redundant_wait_seconds(response)
-            if redundant_wait is not None and attempt < total_attempts:
+            if redundant_wait is not None:
+                if attempt >= total_attempts:
+                    raise OmieAPIError(
+                        "Atualização temporariamente bloqueada pela Omie. "
+                        f"Aguarde {redundant_wait} segundos e tente novamente."
+                    )
+
                 logger.warning(
                     "Consumo redundante em %s/%s (tentativa %d/%d). "
                     "Aguardando %ds antes de tentar novamente.",

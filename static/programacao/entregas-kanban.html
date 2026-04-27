@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entregas - Kanban</title>
-  <link rel="stylesheet" href="/static/shared/nav.css">
-  <link rel="stylesheet" href="/static/programacao/style.css?v=20260416d">
+  <link rel="stylesheet" href="/static/shared/nav.css?v=20260427b">
+  <link rel="stylesheet" href="/static/programacao/style.css?v=20260427g">
   <style>
+    .app-nav.access-pending .nav-links { visibility: hidden; }
     .topbar-actions {
       display: flex;
       gap: 8px;
@@ -180,7 +181,7 @@
   </style>
 </head>
 <body>
-  <nav class="app-nav">
+  <nav class="app-nav access-pending">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
       <a class="nav-item" href="/estoque">Estoque</a>
@@ -213,7 +214,8 @@
     <section class="board" id="board"></section>
   </div>
 
-  <script src="/static/programacao/entregas-kanban.js?v=20260416c"></script>
+  <script src="/static/programacao/entregas-kanban.js?v=20260427a"></script>
+  <script src="/static/shared/access.js?v=20260427b"></script>
 </body>
 </html>
 

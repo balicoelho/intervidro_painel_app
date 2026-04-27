@@ -3,9 +3,10 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from auth.dependencies import get_current_user
+from auth.dependencies import require_roles, require_roles_api
+from auth.html_access import render_static_page_for_user
 from .pipeline import atualizar_cache
 from .state import EstadoDashboard
 
@@ -21,17 +22,17 @@ def _get_estado(request: Request) -> EstadoDashboard:
 @router.get("/estoque")
 async def pagina_estoque(
     request: Request,
-    _user=Depends(get_current_user),
-) -> FileResponse:
+    _user=Depends(require_roles("comercial")),
+) -> HTMLResponse:
     if not DASHBOARD_HTML.exists():
         raise HTTPException(status_code=404, detail="Arquivo do dashboard não encontrado.")
-    return FileResponse(str(DASHBOARD_HTML))
+    return render_static_page_for_user(DASHBOARD_HTML, _user)
 
 
 @router.get("/api/estoque")
 async def api_estoque(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     estado: EstadoDashboard = _get_estado(request)
     return JSONResponse(estado.snapshot())
@@ -40,7 +41,7 @@ async def api_estoque(
 @router.post("/api/estoque/refresh")
 async def api_estoque_refresh(
     request: Request,
-    _user=Depends(get_current_user),
+    _user=Depends(require_roles_api("comercial")),
 ) -> JSONResponse:
     estado: EstadoDashboard = _get_estado(request)
     snapshot = await atualizar_cache(estado)
