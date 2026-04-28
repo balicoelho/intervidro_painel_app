@@ -152,10 +152,12 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 from auth.router import router as auth_router
 from dashboards.estoque.router import router as estoque_router
 from dashboards.programacao.router import router as programacao_router
+from dashboards.producao_webhook.router import router as producao_webhook_router
 
 app.include_router(auth_router)
 app.include_router(estoque_router)
 app.include_router(programacao_router)
+app.include_router(producao_webhook_router)
 
 
 # ── Entry point ───────────────────────────────────────────────────────────────

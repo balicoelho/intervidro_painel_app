@@ -1,8 +1,8 @@
-"""Modelos SQLAlchemy para autenticação."""
+"""Modelos SQLAlchemy para autenticação e webhooks."""
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.engine import Base
@@ -51,3 +51,16 @@ class PasswordResetToken(Base):
     used: Mapped[bool] = mapped_column(Boolean, default=False)
 
     user: Mapped["User"] = relationship("User", back_populates="reset_tokens")
+
+
+class ProducaoWebhookLog(Base):
+    __tablename__ = "producao_webhook_logs"
+    __table_args__ = (UniqueConstraint("n_cod_op", "c_etapa", name="uq_op_etapa"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    n_cod_op: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    c_etapa: Mapped[str] = mapped_column(String(8), nullable=False)
+    c_num_op: Mapped[str] = mapped_column(String(64), nullable=False)
+    n_cod_prod: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    pedido_venda: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
