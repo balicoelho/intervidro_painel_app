@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from db.engine import AsyncSessionLocal
-from db.models import ProducaoWebhookLog
+from db.models import PesquisaSatisfacao, ProducaoWebhookLog
 from dashboards.producao_webhook.service import processar_evento_producao
 
 logger = logging.getLogger(__name__)
@@ -71,8 +71,13 @@ async def alterar_etapa_producao(
             await db.commit()
         except IntegrityError:
             await db.rollback()
-            logger.info("Evento duplicado ignorado: OP %s, etapa %s", n_cod_op, c_etapa)
-            return {"ok": False, "reason": "duplicate"}
+            if c_etapa != "80" or await _pesquisa_existe(db, n_cod_op):
+                logger.info("Evento duplicado ignorado: OP %s, etapa %s", n_cod_op, c_etapa)
+                return {"ok": False, "reason": "duplicate"}
+            logger.info(
+                "Evento OP %s etapa 80 ja tinha log, mas ainda nao tinha pesquisa; processando.",
+                n_cod_op,
+            )
 
     logger.info("Processando evento: OP %s -> etapa %s", n_cod_op, c_etapa)
 
@@ -104,3 +109,10 @@ async def alterar_etapa_producao(
             await db.commit()
 
     return {"ok": True}
+
+
+async def _pesquisa_existe(db, n_cod_op: str) -> bool:
+    resultado = await db.execute(
+        select(PesquisaSatisfacao.id).where(PesquisaSatisfacao.n_cod_op == n_cod_op)
+    )
+    return resultado.scalar_one_or_none() is not None

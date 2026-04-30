@@ -16,6 +16,7 @@ from typing import Any
 from db.engine import AsyncSessionLocal
 from db.models import PesquisaSatisfacao
 from dashboards.programacao.src.api_client import OmieAPIClient
+from sqlalchemy.exc import IntegrityError
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +259,12 @@ async def _salvar_pesquisa(
                 status="pendente",
             )
         )
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            logger.info("Pesquisa ja existente para OP %s; ignorando novo envio.", n_cod_op)
+            raise
 
 
 def _processar_pesquisa_entrega(
@@ -278,17 +284,20 @@ def _processar_pesquisa_entrega(
     # Producao futura:
     # email_to = email_cliente or os.getenv("WEBHOOK_EMAIL_TO", PESQUISA_EMAIL_TESTE)
 
-    asyncio.run(
-        _salvar_pesquisa(
-            token=token,
-            n_cod_op=n_cod_op,
-            c_num_op=c_num_op,
-            pedido_venda=pedido_venda,
-            nome_cliente=nome_cliente,
-            email_cliente=email_cliente,
-            email_to=email_to,
+    try:
+        asyncio.run(
+            _salvar_pesquisa(
+                token=token,
+                n_cod_op=n_cod_op,
+                c_num_op=c_num_op,
+                pedido_venda=pedido_venda,
+                nome_cliente=nome_cliente,
+                email_cliente=email_cliente,
+                email_to=email_to,
+            )
         )
-    )
+    except IntegrityError:
+        return pedido_venda
 
     enviar_email_pesquisa(
         nome_cliente=nome_cliente,

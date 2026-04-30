@@ -68,6 +68,7 @@ class ProducaoWebhookLog(Base):
 
 class PesquisaSatisfacao(Base):
     __tablename__ = "pesquisa_satisfacao"
+    __table_args__ = (UniqueConstraint("n_cod_op", name="uq_pesquisa_n_cod_op"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
