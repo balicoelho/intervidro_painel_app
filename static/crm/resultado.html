@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultado Comercial | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item active" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Resultado Comercial</h1>
+      <p class="muted" id="status-txt">Carregando...</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="loading" class="loading-msg">Carregando dados...</div>
+
+  <div class="kpi-grid hidden" id="kpi-section">
+    <div class="kpi-card"><div class="kpi-label">Ativo</div><div class="kpi-value" id="kpi-a">-</div><div class="kpi-sub" id="kpi-a-sub"></div></div>
+    <div class="kpi-card success"><div class="kpi-label">Conquistado</div><div class="kpi-value" id="kpi-v">-</div><div class="kpi-sub" id="kpi-v-sub"></div></div>
+    <div class="kpi-card danger"><div class="kpi-label">Perdido</div><div class="kpi-value" id="kpi-p">-</div><div class="kpi-sub" id="kpi-p-sub"></div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Cancelado/Suspenso</div><div class="kpi-value" id="kpi-cs">-</div><div class="kpi-sub" id="kpi-cs-sub"></div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversao</div><div class="kpi-value" id="kpi-conv">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">Ticket ganho medio</div><div class="kpi-value" id="kpi-ticket">-</div></div>
+  </div>
+
+  <div class="charts-row hidden" id="charts-section">
+    <div class="chart-card">
+      <h3>Valor por Status</h3>
+      <canvas id="chart-status-valor"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Quantidade por Status</h3>
+      <canvas id="chart-status-qtd"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Motivos por Valor</h3>
+      <canvas id="chart-motivo-valor"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Motivos por Quantidade</h3>
+      <canvas id="chart-motivo-qtd"></canvas>
+    </div>
+  </div>
+
+  <div class="filters hidden" id="filters-section">
+    <div class="filter-group">
+      <label>Status</label>
+      <select id="f-status">
+        <option value="">Todos</option>
+        <option value="A">Ativo</option>
+        <option value="V">Conquistado</option>
+        <option value="P">Perdido</option>
+        <option value="C">Cancelado</option>
+        <option value="S">Suspenso</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Vendedor</label>
+      <select id="f-vendedor"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Motivo</label>
+      <select id="f-motivo"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group search">
+      <label>Busca</label>
+      <input type="text" id="f-busca" placeholder="Cliente, oportunidade ou numero">
+    </div>
+    <button class="btn-clear" id="btn-clear">Limpar filtros</button>
+  </div>
+
+  <div id="table-section" class="hidden">
+    <h3 style="font-size:0.9rem;color:var(--primary);margin:0 0 8px">Oportunidades por Status</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="status_funil_label">Status</th>
+            <th data-col="cNumOp">Num.</th>
+            <th data-col="cNomeCliente">Cliente/Oportunidade</th>
+            <th data-col="nValor" class="text-right">Valor</th>
+            <th data-col="cNomeVendedor">Vendedor</th>
+            <th data-col="cDescEtapa">Etapa</th>
+            <th data-col="cMotivo">Motivo</th>
+            <th data-col="dias_aberto">Dias aberto</th>
+            <th data-col="dDataPrevFechamento">Prev.</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-txt" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    let ops = [];
+    let sortCol = 'nValor';
+    let sortDir = -1;
+    let charts = {};
+    const STATUS = { A: 'Ativo', V: 'Conquistado', P: 'Perdido', C: 'Cancelado', S: 'Suspenso' };
+    const COLORS = { A: '#0b4f6c', V: '#166534', P: '#9f1239', C: '#92400e', S: '#6b7280' };
+
+    const fmtBrl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+    function parseDateBr(s) {
+      if (!s) return null;
+      const p = String(s).split('/');
+      if (p.length === 3) return new Date(+p[2], +p[1] - 1, +p[0]);
+      const dt = new Date(s);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    async function carregar() {
+      try {
+        const [dr, sr] = await Promise.all([fetch('/api/crm/data'), fetch('/api/crm/status')]);
+        if (!dr.ok) throw new Error('Erro ao carregar dados');
+        const data = await dr.json();
+        const status = sr.ok ? await sr.json() : {};
+        ops = data.oportunidades || [];
+        document.getElementById('status-txt').textContent = status.ultima_atualizacao ? `Atualizado em ${status.ultima_atualizacao}` : 'Dados carregados';
+        if (status.erro) showError(status.erro);
+        popularFiltros();
+        render();
+        document.getElementById('loading').classList.add('hidden');
+        ['kpi-section','charts-section','filters-section','table-section'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      } catch (e) {
+        document.getElementById('loading').textContent = 'Erro ao carregar. Tente atualizar.';
+        showError(e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function popularFiltros() {
+      fillSelect('f-vendedor', [...new Set(ops.map(o => o.cNomeVendedor).filter(Boolean))].sort());
+      fillSelect('f-motivo', [...new Set(ops.map(o => o.cMotivo || 'Sem motivo').filter(Boolean))].sort());
+    }
+
+    function fillSelect(id, values) {
+      const el = document.getElementById(id);
+      const current = el.value;
+      el.innerHTML = '<option value="">Todos</option>';
+      values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        el.appendChild(opt);
+      });
+      el.value = current;
+    }
+
+    function filtradas() {
+      const st = document.getElementById('f-status').value;
+      const vendedor = document.getElementById('f-vendedor').value;
+      const motivo = document.getElementById('f-motivo').value;
+      const busca = document.getElementById('f-busca').value.trim().toLowerCase();
+      return ops.filter(o => {
+        if (st && o.status_funil !== st) return false;
+        if (vendedor && o.cNomeVendedor !== vendedor) return false;
+        if (motivo && (o.cMotivo || 'Sem motivo') !== motivo) return false;
+        if (busca) {
+          const hay = `${o.cNomeCliente || ''} ${o.cNumOp || ''} ${o.ref_display || ''}`.toLowerCase();
+          if (!hay.includes(busca)) return false;
+        }
+        return true;
+      });
+    }
+
+    function soma(rows) { return rows.reduce((acc, o) => acc + (Number(o.nValor) || 0), 0); }
+    function byStatus(code) { return ops.filter(o => o.status_funil === code); }
+
+    function render() {
+      renderKpis();
+      renderCharts();
+      renderTabela();
+    }
+
+    function renderKpis() {
+      const a = byStatus('A'), v = byStatus('V'), p = byStatus('P'), cs = [...byStatus('C'), ...byStatus('S')];
+      const base = v.length + p.length + cs.length;
+      const conv = base ? Math.round(v.length / base * 100) : 0;
+      const ticket = v.length ? soma(v) / v.length : 0;
+      setKpi('a', a);
+      setKpi('v', v);
+      setKpi('p', p);
+      document.getElementById('kpi-cs').textContent = fmtBrl(soma(cs));
+      document.getElementById('kpi-cs-sub').textContent = `${cs.length} oportunidade(s)`;
+      document.getElementById('kpi-conv').textContent = `${conv}%`;
+      document.getElementById('kpi-ticket').textContent = fmtBrl(ticket);
+    }
+
+    function setKpi(code, rows) {
+      document.getElementById(`kpi-${code}`).textContent = fmtBrl(soma(rows));
+      document.getElementById(`kpi-${code}-sub`).textContent = `${rows.length} oportunidade(s)`;
+    }
+
+    function renderCharts() {
+      const keys = ['A','V','P','C','S'];
+      draw('chart-status-valor', 'bar', keys.map(k => STATUS[k]), keys.map(k => soma(byStatus(k))), keys.map(k => COLORS[k]), true);
+      draw('chart-status-qtd', 'doughnut', keys.map(k => STATUS[k]), keys.map(k => byStatus(k).length), keys.map(k => COLORS[k]), false);
+      const fechadas = ops.filter(o => ['P','C','S'].includes(o.status_funil));
+      const motivosValor = group(fechadas, o => o.cMotivo || 'Sem motivo', o => Number(o.nValor) || 0);
+      const motivosQtd = group(fechadas, o => o.cMotivo || 'Sem motivo', () => 1);
+      drawHorizontal('chart-motivo-valor', motivosValor, true);
+      drawHorizontal('chart-motivo-qtd', motivosQtd, false);
+    }
+
+    function group(rows, keyFn, valueFn) {
+      const map = {};
+      rows.forEach(o => {
+        const key = keyFn(o);
+        map[key] = (map[key] || 0) + valueFn(o);
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    }
+
+    function draw(id, type, labels, data, colors, money) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), {
+        type,
+        data: { labels, datasets: [{ data, backgroundColor: colors }] },
+        options: {
+          plugins: { legend: { display: type !== 'bar', position: 'bottom' }, tooltip: { callbacks: { label: ctx => money ? fmtBrl(ctx.raw) : ctx.raw } } },
+          scales: type === 'bar' ? { y: { ticks: { callback: v => money ? fmtBrl(v) : v } } } : {},
+          responsive: true,
+          maintainAspectRatio: true,
+        },
+      });
+    }
+
+    function drawHorizontal(id, rows, money) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: { labels: rows.map(r => r[0]), datasets: [{ data: rows.map(r => r[1]), backgroundColor: '#9f1239' }] },
+        options: {
+          indexAxis: 'y',
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => money ? fmtBrl(ctx.raw) : ctx.raw } } },
+          scales: { x: { ticks: { callback: v => money ? fmtBrl(v) : v } } },
+          responsive: true,
+          maintainAspectRatio: true,
+        },
+      });
+    }
+
+    function renderTabela() {
+      const rows = filtradas().sort((a, b) => compare(a, b));
+      document.getElementById('tbody').innerHTML = rows.map(o => `<tr>
+        <td><span class="badge badge-neutral">${esc(o.status_funil_label || STATUS[o.status_funil] || o.status_funil || '-')}</span></td>
+        <td>${esc(o.cNumOp || o.ref_display)}</td>
+        <td>${esc(o.cNomeCliente) || '-'}</td>
+        <td class="text-right">${fmtBrl(o.nValor)}</td>
+        <td>${esc(o.cNomeVendedor) || '-'}</td>
+        <td>${esc(o.cDescEtapa) || '-'}</td>
+        <td>${esc(o.cMotivo) || '-'}</td>
+        <td>${o.dias_aberto != null ? o.dias_aberto + 'd' : '-'}</td>
+        <td>${esc(o.dDataPrevFechamento) || '-'}</td>
+      </tr>`).join('');
+      document.getElementById('tfoot').innerHTML = `<tr><td colspan="3"><strong>${rows.length} oportunidade(s)</strong></td><td class="text-right"><strong>${fmtBrl(soma(rows))}</strong></td><td colspan="5"></td></tr>`;
+      document.getElementById('count-txt').textContent = `${rows.length} oportunidade(s) exibida(s)`;
+    }
+
+    function compare(a, b) {
+      const dateCol = sortCol.toLowerCase().includes('data') || sortCol.startsWith('d');
+      const va = dateCol ? (parseDateBr(a[sortCol])?.getTime() || 0) : (a[sortCol] ?? '');
+      const vb = dateCol ? (parseDateBr(b[sortCol])?.getTime() || 0) : (b[sortCol] ?? '');
+      if (typeof va === 'number' || typeof vb === 'number') return ((Number(va) || 0) - (Number(vb) || 0)) * sortDir;
+      return String(va).localeCompare(String(vb), 'pt-BR') * sortDir;
+    }
+
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    ['f-status','f-vendedor','f-motivo'].forEach(id => document.getElementById(id).addEventListener('change', renderTabela));
+    document.getElementById('f-busca').addEventListener('input', renderTabela);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      ['f-status','f-vendedor','f-motivo','f-busca'].forEach(id => document.getElementById(id).value = '');
+      renderTabela();
+    });
+    document.querySelectorAll('thead th[data-col]').forEach(th => th.addEventListener('click', () => {
+      if (sortCol === th.dataset.col) sortDir *= -1;
+      else { sortCol = th.dataset.col; sortDir = -1; }
+      document.querySelectorAll('thead th').forEach(h => h.classList.remove('sort-asc','sort-desc'));
+      th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+      renderTabela();
+    }));
+
+    createCrmRefreshController({ reload: carregar });
+    carregar();
+  </script>
+</body>
+</html>

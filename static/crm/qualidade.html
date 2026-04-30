@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qualidade do CRM | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item active" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Qualidade do CRM</h1>
+      <p class="muted" id="status-txt">Carregando...</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="loading" class="loading-msg">Carregando dados...</div>
+
+  <div class="kpi-grid hidden" id="kpi-section">
+    <div class="kpi-card warn"><div class="kpi-label">Sem vendedor</div><div class="kpi-value" id="kpi-sem-vendedor">-</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Sem previsao</div><div class="kpi-value" id="kpi-sem-previsao">-</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Sem valor</div><div class="kpi-value" id="kpi-sem-valor">-</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">Previsao vencida</div><div class="kpi-value" id="kpi-vencidas">-</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Paradas +30d</div><div class="kpi-value" id="kpi-30">-</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">Paradas +60d</div><div class="kpi-value" id="kpi-60">-</div></div>
+  </div>
+
+  <div class="charts-row hidden" id="charts-section">
+    <div class="chart-card">
+      <h3>Problemas por Tipo</h3>
+      <canvas id="chart-problemas"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Aging do Status Ativo</h3>
+      <canvas id="chart-aging"></canvas>
+    </div>
+  </div>
+
+  <div class="filters hidden" id="filters-section">
+    <div class="filter-group">
+      <label>Problema</label>
+      <select id="f-problema">
+        <option value="">Todos</option>
+        <option value="sem_vendedor">Sem vendedor</option>
+        <option value="sem_previsao">Sem previsao</option>
+        <option value="sem_valor">Sem valor</option>
+        <option value="previsao_vencida">Previsao vencida</option>
+        <option value="parada_30">Parada +30d</option>
+        <option value="parada_60">Parada +60d</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Vendedor</label>
+      <select id="f-vendedor"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group search">
+      <label>Busca</label>
+      <input type="text" id="f-busca" placeholder="Cliente, oportunidade ou numero">
+    </div>
+    <button class="btn-clear" id="btn-clear">Limpar filtros</button>
+  </div>
+
+  <div id="table-section" class="hidden">
+    <h3 style="font-size:0.9rem;color:var(--primary);margin:0 0 8px">Oportunidades que precisam de atencao</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="problemas_txt">Problemas</th>
+            <th data-col="cNumOp">Num.</th>
+            <th data-col="cNomeCliente">Cliente/Oportunidade</th>
+            <th data-col="nValor" class="text-right">Valor</th>
+            <th data-col="cNomeVendedor">Vendedor</th>
+            <th data-col="cDescEtapa">Etapa</th>
+            <th data-col="dias_no_status">Dias status</th>
+            <th data-col="dias_aberto">Dias aberto</th>
+            <th data-col="dDataPrevFechamento">Prev.</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-txt" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    let ops = [];
+    let audit = [];
+    let charts = {};
+    let sortCol = 'dias_no_status';
+    let sortDir = -1;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const fmtBrl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+    async function carregar() {
+      try {
+        const [dr, sr] = await Promise.all([fetch('/api/crm/data'), fetch('/api/crm/status')]);
+        if (!dr.ok) throw new Error('Erro ao carregar dados');
+        const data = await dr.json();
+        const status = sr.ok ? await sr.json() : {};
+        ops = (data.oportunidades || []).filter(o => o.status_funil === 'A');
+        audit = montarAuditoria(ops);
+        document.getElementById('status-txt').textContent = status.ultima_atualizacao ? `Atualizado em ${status.ultima_atualizacao}` : 'Dados carregados';
+        if (status.erro) showError(status.erro);
+        popularFiltros();
+        render();
+        document.getElementById('loading').classList.add('hidden');
+        ['kpi-section','charts-section','filters-section','table-section'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      } catch (e) {
+        document.getElementById('loading').textContent = 'Erro ao carregar. Tente atualizar.';
+        showError(e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function parseDateBr(s) {
+      if (!s) return null;
+      const p = String(s).split('/');
+      if (p.length === 3) return new Date(+p[2], +p[1] - 1, +p[0]);
+      const dt = new Date(s);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function montarAuditoria(rows) {
+      return rows.map(o => {
+        const problemas = [];
+        if (!o.cNomeVendedor) problemas.push(['sem_vendedor', 'Sem vendedor']);
+        if (!parseDateBr(o.dDataPrevFechamento)) problemas.push(['sem_previsao', 'Sem previsao']);
+        if (!(Number(o.nValor) > 0)) problemas.push(['sem_valor', 'Sem valor']);
+        const prev = parseDateBr(o.dDataPrevFechamento);
+        if (prev && prev < today) problemas.push(['previsao_vencida', 'Previsao vencida']);
+        if ((Number(o.dias_no_status) || 0) > 30) problemas.push(['parada_30', 'Parada +30d']);
+        if ((Number(o.dias_no_status) || 0) > 60) problemas.push(['parada_60', 'Parada +60d']);
+        return { ...o, problemas, problemas_txt: problemas.map(p => p[1]).join(', ') };
+      }).filter(o => o.problemas.length > 0);
+    }
+
+    function popularFiltros() {
+      const vendedores = [...new Set(audit.map(o => o.cNomeVendedor).filter(Boolean))].sort();
+      const el = document.getElementById('f-vendedor');
+      el.innerHTML = '<option value="">Todos</option>';
+      vendedores.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        el.appendChild(opt);
+      });
+    }
+
+    function filtradas() {
+      const problema = document.getElementById('f-problema').value;
+      const vendedor = document.getElementById('f-vendedor').value;
+      const busca = document.getElementById('f-busca').value.trim().toLowerCase();
+      return audit.filter(o => {
+        if (problema && !o.problemas.some(p => p[0] === problema)) return false;
+        if (vendedor && o.cNomeVendedor !== vendedor) return false;
+        if (busca) {
+          const hay = `${o.cNomeCliente || ''} ${o.cNumOp || ''} ${o.ref_display || ''}`.toLowerCase();
+          if (!hay.includes(busca)) return false;
+        }
+        return true;
+      });
+    }
+
+    function render() {
+      renderKpis();
+      renderCharts();
+      renderTabela();
+    }
+
+    function countProblema(code) {
+      return audit.filter(o => o.problemas.some(p => p[0] === code)).length;
+    }
+
+    function renderKpis() {
+      document.getElementById('kpi-sem-vendedor').textContent = countProblema('sem_vendedor');
+      document.getElementById('kpi-sem-previsao').textContent = countProblema('sem_previsao');
+      document.getElementById('kpi-sem-valor').textContent = countProblema('sem_valor');
+      document.getElementById('kpi-vencidas').textContent = countProblema('previsao_vencida');
+      document.getElementById('kpi-30').textContent = countProblema('parada_30');
+      document.getElementById('kpi-60').textContent = countProblema('parada_60');
+    }
+
+    function renderCharts() {
+      const problemas = [
+        ['Sem vendedor', countProblema('sem_vendedor')],
+        ['Sem previsao', countProblema('sem_previsao')],
+        ['Sem valor', countProblema('sem_valor')],
+        ['Previsao vencida', countProblema('previsao_vencida')],
+        ['Parada +30d', countProblema('parada_30')],
+        ['Parada +60d', countProblema('parada_60')],
+      ];
+      drawBar('chart-problemas', problemas.map(p => p[0]), problemas.map(p => p[1]), false);
+      const aging = { '0-30d': 0, '31-60d': 0, '61-90d': 0, '+90d': 0 };
+      ops.forEach(o => {
+        const dias = Number(o.dias_no_status) || 0;
+        const key = dias <= 30 ? '0-30d' : dias <= 60 ? '31-60d' : dias <= 90 ? '61-90d' : '+90d';
+        aging[key] += Number(o.nValor) || 0;
+      });
+      drawDoughnut('chart-aging', Object.keys(aging), Object.values(aging));
+    }
+
+    function drawBar(id, labels, data, money) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: { labels, datasets: [{ data, backgroundColor: '#0b4f6c' }] },
+        options: {
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => money ? fmtBrl(ctx.raw) : ctx.raw } } },
+          scales: { y: { ticks: { callback: v => money ? fmtBrl(v) : v } } },
+          responsive: true,
+          maintainAspectRatio: true,
+        },
+      });
+    }
+
+    function drawDoughnut(id, labels, data) {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: ['#166534', '#fbbf24', '#f97316', '#9f1239'] }] },
+        options: {
+          plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtBrl(ctx.raw)}` } } },
+          responsive: true,
+          maintainAspectRatio: true,
+        },
+      });
+    }
+
+    function renderTabela() {
+      const rows = filtradas().sort((a, b) => compare(a, b));
+      document.getElementById('tbody').innerHTML = rows.map(o => `<tr>
+        <td>${o.problemas.map(p => `<span class="badge badge-warn">${esc(p[1])}</span>`).join(' ')}</td>
+        <td>${esc(o.cNumOp || o.ref_display)}</td>
+        <td>${esc(o.cNomeCliente) || '-'}</td>
+        <td class="text-right">${fmtBrl(o.nValor)}</td>
+        <td>${esc(o.cNomeVendedor) || '-'}</td>
+        <td>${esc(o.cDescEtapa) || '-'}</td>
+        <td>${o.dias_no_status != null ? o.dias_no_status + 'd' : '-'}</td>
+        <td>${o.dias_aberto != null ? o.dias_aberto + 'd' : '-'}</td>
+        <td>${esc(o.dDataPrevFechamento) || '-'}</td>
+      </tr>`).join('');
+      const total = rows.reduce((acc, o) => acc + (Number(o.nValor) || 0), 0);
+      document.getElementById('tfoot').innerHTML = `<tr><td colspan="3"><strong>${rows.length} oportunidade(s)</strong></td><td class="text-right"><strong>${fmtBrl(total)}</strong></td><td colspan="5"></td></tr>`;
+      document.getElementById('count-txt').textContent = `${rows.length} oportunidade(s) exibida(s)`;
+    }
+
+    function compare(a, b) {
+      const dateCol = sortCol.toLowerCase().includes('data') || sortCol.startsWith('d');
+      const va = dateCol ? (parseDateBr(a[sortCol])?.getTime() || 0) : (a[sortCol] ?? '');
+      const vb = dateCol ? (parseDateBr(b[sortCol])?.getTime() || 0) : (b[sortCol] ?? '');
+      if (typeof va === 'number' || typeof vb === 'number') return ((Number(va) || 0) - (Number(vb) || 0)) * sortDir;
+      return String(va).localeCompare(String(vb), 'pt-BR') * sortDir;
+    }
+
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    ['f-problema','f-vendedor'].forEach(id => document.getElementById(id).addEventListener('change', renderTabela));
+    document.getElementById('f-busca').addEventListener('input', renderTabela);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      ['f-problema','f-vendedor','f-busca'].forEach(id => document.getElementById(id).value = '');
+      renderTabela();
+    });
+    document.querySelectorAll('thead th[data-col]').forEach(th => th.addEventListener('click', () => {
+      if (sortCol === th.dataset.col) sortDir *= -1;
+      else { sortCol = th.dataset.col; sortDir = -1; }
+      document.querySelectorAll('thead th').forEach(h => h.classList.remove('sort-asc','sort-desc'));
+      th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+      renderTabela();
+    }));
+
+    createCrmRefreshController({ reload: carregar });
+    carregar();
+  </script>
+</body>
+</html>

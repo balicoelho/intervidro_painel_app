@@ -8,7 +8,7 @@ from db.engine import get_db
 from db.models import User
 from auth.service import get_user_by_session_token
 
-FULL_ACCESS_ROLES = {"admin", "pcp"}
+FULL_ACCESS_ROLES = {"admin"}
 ROLE_HOME_PATHS = {
     "admin": "/home",
     "pcp": "/home",

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item active" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Clientes</h1>
+      <p class="muted" id="status-txt">Carregando...</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="loading" class="loading-msg">Carregando dados...</div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid hidden" id="kpi-section">
+    <div class="kpi-card"><div class="kpi-label">Clientes Ativos</div><div class="kpi-value" id="kpi-total">—</div></div>
+    <div class="kpi-card success"><div class="kpi-label">Novos (30 dias)</div><div class="kpi-value" id="kpi-novos">—</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">Inadimplentes</div><div class="kpi-value" id="kpi-inadimplentes">—</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">% Inadimplência</div><div class="kpi-value" id="kpi-pct-inad">—</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row hidden" id="charts-section">
+    <div class="chart-card">
+      <h3>Saldo Vencido — Top 10 Clientes</h3>
+      <canvas id="chart-top10"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Distribuição por Estado (UF)</h3>
+      <canvas id="chart-uf"></canvas>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters hidden" id="filters-section">
+    <div class="filter-group">
+      <label>Status</label>
+      <div class="btn-group" id="f-status-group">
+        <button data-val="" class="active">Todos</button>
+        <button data-val="inadimplente">Inadimplentes</button>
+        <button data-val="novos">Novos (30d)</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>Estado (UF)</label>
+      <select id="f-uf"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group search">
+      <label>Buscar por nome</label>
+      <input type="text" id="f-busca" placeholder="Nome do cliente...">
+    </div>
+    <button class="btn-clear" id="btn-clear">Limpar filtros</button>
+  </div>
+
+  <!-- Tabela -->
+  <div id="table-section" class="hidden">
+    <div class="table-wrap">
+      <table id="tabela">
+        <thead>
+          <tr>
+            <th data-col="cNomClie">Cliente</th>
+            <th data-col="nCodClie">Cód.</th>
+            <th data-col="cEstado">UF</th>
+            <th data-col="cCidClie">Cidade</th>
+            <th data-col="saldo_vencido" class="text-right">Saldo Vencido</th>
+            <th data-col="inadimplente">Status</th>
+            <th data-col="dDtInclusao">Cadastro</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-txt" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    let allClientes = [], allTitulos = [];
+    let sortCol = 'saldo_vencido', sortDir = -1;
+    let statusSel = '';
+    let chartTop10, chartUf;
+
+    const fmtBrl = v => v ? 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:0,maximumFractionDigits:0}) : '';
+
+    async function carregar() {
+      try {
+        const [dr, sr] = await Promise.all([fetch('/api/crm/data'), fetch('/api/crm/status')]);
+        if (!dr.ok) throw new Error('Erro ao carregar dados');
+        const d = await dr.json();
+        const s = sr.ok ? await sr.json() : {};
+
+        allClientes = d.clientes || [];
+        allTitulos = d.contas_receber || [];
+
+        document.getElementById('status-txt').textContent =
+          s.ultima_atualizacao ? `Atualizado em ${s.ultima_atualizacao}` : 'Dados carregados';
+        if (s.erro) showError(s.erro);
+
+        popularFiltros();
+        renderTudo();
+        document.getElementById('loading').classList.add('hidden');
+        ['kpi-section','charts-section','filters-section','table-section'].forEach(id =>
+          document.getElementById(id).classList.remove('hidden')
+        );
+      } catch(e) {
+        document.getElementById('loading').textContent = 'Erro ao carregar.';
+        showError(e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    function popularFiltros() {
+      const ufs = [...new Set(allClientes.map(c => c.cEstado).filter(Boolean))].sort();
+      const su = document.getElementById('f-uf');
+      ufs.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; su.appendChild(o); });
+    }
+
+    function filtrar() {
+      const uf = document.getElementById('f-uf').value;
+      const busca = document.getElementById('f-busca').value.toLowerCase();
+      return allClientes.filter(c => {
+        if (uf && c.cEstado !== uf) return false;
+        if (busca && !c.cNomClie.toLowerCase().includes(busca)) return false;
+        if (statusSel === 'inadimplente' && !c.inadimplente) return false;
+        if (statusSel === 'novos' && !c.novo) return false;
+        return true;
+      });
+    }
+
+    function renderTudo() {
+      const clientes = filtrar();
+      renderKpis(clientes);
+      renderCharts(clientes);
+      renderTabela(clientes);
+    }
+
+    function renderKpis(clientes) {
+      const inadimplentes = clientes.filter(c => c.inadimplente).length;
+      const novos = clientes.filter(c => c.novo).length;
+      const pct = clientes.length ? Math.round(inadimplentes / clientes.length * 100) : 0;
+      document.getElementById('kpi-total').textContent = clientes.length;
+      document.getElementById('kpi-novos').textContent = novos;
+      document.getElementById('kpi-inadimplentes').textContent = inadimplentes;
+      document.getElementById('kpi-pct-inad').textContent = pct + '%';
+    }
+
+    function renderCharts(clientes) {
+      const cores = ['#9f1239','#be123c','#e11d48','#f43f5e','#fb7185','#fda4af','#fecdd3','#166534','#15803d','#16a34a'];
+
+      // Top 10 por saldo vencido
+      const comSaldo = [...clientes].filter(c => c.saldo_vencido > 0)
+        .sort((a,b) => b.saldo_vencido - a.saldo_vencido).slice(0, 10);
+      if (chartTop10) chartTop10.destroy();
+      chartTop10 = new Chart(document.getElementById('chart-top10'), {
+        type: 'bar',
+        data: {
+          labels: comSaldo.map(c => c.cNomClie.length > 22 ? c.cNomClie.slice(0,20)+'…' : c.cNomClie),
+          datasets: [{ label: 'Saldo Vencido', data: comSaldo.map(c => c.saldo_vencido), backgroundColor: cores.slice(0,comSaldo.length) }]
+        },
+        options: {
+          indexAxis: 'y',
+          plugins: { legend: {display:false}, tooltip: { callbacks: { label: ctx => fmtBrl(ctx.raw) } } },
+          scales: { x: { ticks: { callback: v => fmtBrl(v) } } },
+          responsive: true, maintainAspectRatio: true,
+        }
+      });
+
+      // Por UF
+      const porUf = {};
+      clientes.forEach(c => { if (c.cEstado) porUf[c.cEstado] = (porUf[c.cEstado]||0)+1; });
+      const ufs = Object.entries(porUf).sort((a,b) => b[1]-a[1]);
+      const coresUf = ['#0b4f6c','#1a6d8e','#2a8bb0','#3aa9d2','#6fc3e0','#a8dced','#d0eef8','#b5cfe4','#8fb4cb','#6699b0'];
+      if (chartUf) chartUf.destroy();
+      chartUf = new Chart(document.getElementById('chart-uf'), {
+        type: 'doughnut',
+        data: {
+          labels: ufs.map(e => e[0]),
+          datasets: [{ data: ufs.map(e => e[1]), backgroundColor: coresUf.slice(0, ufs.length) }]
+        },
+        options: { plugins: { legend: { position: 'right' } }, responsive: true, maintainAspectRatio: true }
+      });
+    }
+
+    function renderTabela(clientes) {
+      const sorted = [...clientes].sort((a, b) => {
+        const va = a[sortCol] ?? '', vb = b[sortCol] ?? '';
+        if (typeof va === 'boolean') return (va === vb ? 0 : va ? -1 : 1) * sortDir;
+        return typeof va === 'number' ? (va - vb) * sortDir : String(va).localeCompare(String(vb)) * sortDir;
+      });
+
+      document.getElementById('tbody').innerHTML = sorted.map(c => `<tr>
+        <td><strong>${esc(c.cNomClie)}</strong></td>
+        <td>${c.nCodClie}</td>
+        <td>${esc(c.cEstado)||'—'}</td>
+        <td>${esc(c.cCidClie)||'—'}</td>
+        <td class="text-right${c.saldo_vencido > 0 ? ' text-danger' : ''}">${c.saldo_vencido > 0 ? fmtBrl(c.saldo_vencido) : '—'}</td>
+        <td>${c.inadimplente
+          ? '<span class="badge badge-danger">Inadimplente</span>'
+          : c.novo
+          ? '<span class="badge badge-new">Novo</span>'
+          : '<span class="badge badge-neutral">Ativo</span>'}</td>
+        <td>${esc(c.dDtInclusao)||'—'}</td>
+      </tr>`).join('');
+
+      const totalInad = sorted.filter(c => c.inadimplente).length;
+      document.getElementById('tfoot').innerHTML = `<tr>
+        <td colspan="4"><strong>${sorted.length} cliente(s)</strong></td>
+        <td class="text-right text-danger"><strong>${fmtBrl(sorted.reduce((s,c)=>s+c.saldo_vencido,0))}</strong></td>
+        <td colspan="2"><span class="badge badge-danger">${totalInad} inadimplente(s)</span></td>
+      </tr>`;
+      document.getElementById('count-txt').textContent = `${sorted.length} cliente(s) exibido(s)`;
+    }
+
+    function esc(s) {
+      return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Filtros
+    document.getElementById('f-status-group').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      statusSel = btn.dataset.val;
+      document.querySelectorAll('#f-status-group button').forEach(b => b.classList.toggle('active', b === btn));
+      renderTudo();
+    });
+
+    ['f-uf'].forEach(id => document.getElementById(id).addEventListener('change', renderTudo));
+    document.getElementById('f-busca').addEventListener('input', renderTudo);
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      document.getElementById('f-uf').value = '';
+      document.getElementById('f-busca').value = '';
+      statusSel = '';
+      document.querySelectorAll('#f-status-group button').forEach((b, i) => b.classList.toggle('active', i===0));
+      renderTudo();
+    });
+
+    // Ordenação
+    document.querySelectorAll('thead th[data-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.col;
+        if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = -1; }
+        document.querySelectorAll('thead th').forEach(h => h.classList.remove('sort-asc','sort-desc'));
+        th.classList.add(sortDir===1?'sort-asc':'sort-desc');
+        renderTabela(filtrar());
+      });
+    });
+
+    createCrmRefreshController({ reload: carregar });
+
+    carregar();
+  </script>
+</body>
+</html>

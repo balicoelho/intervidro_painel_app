@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM — Gestão Comercial | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item active" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>CRM — Gestão Comercial</h1>
+      <p class="muted">Funil de vendas, clientes, contas a receber e tarefas</p>
+    </div>
+    <div class="actions">
+      <span id="status-txt" class="muted"></span>
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <!-- KPIs resumidos -->
+  <div class="kpi-grid" id="kpis">
+    <div class="kpi-card"><div class="kpi-label">Pipeline Total</div><div class="kpi-value" id="kpi-pipeline">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Oportunidades Abertas</div><div class="kpi-value" id="kpi-ops">—</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Tarefas Atrasadas</div><div class="kpi-value" id="kpi-tarefas-atrasadas">—</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">A Receber Vencido</div><div class="kpi-value" id="kpi-vencido">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total a Receber</div><div class="kpi-value" id="kpi-carteira">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Clientes Ativos</div><div class="kpi-value" id="kpi-clientes">—</div></div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+
+  <!-- Hub cards de navegação -->
+  <div class="hub-grid">
+    <a class="hub-card" href="/crm/funil">
+      <div class="hub-icon">&#128200;</div>
+      <h2>Funil de Vendas</h2>
+      <p>Pipeline por etapa, taxa de conversão, oportunidades por vendedor e prazo de fechamento.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+    <a class="hub-card" href="/crm/resultado">
+      <div class="hub-icon">&#127942;</div>
+      <h2>Resultado Comercial</h2>
+      <p>Ativas, conquistadas, perdidas, canceladas e suspensas, com conversao e motivos.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+    <a class="hub-card" href="/crm/qualidade">
+      <div class="hub-icon">&#128269;</div>
+      <h2>Qualidade do CRM</h2>
+      <p>Sem vendedor, sem previsao, sem valor, vencidas e paradas por tempo no status.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+    <a class="hub-card" href="/crm/clientes">
+      <div class="hub-icon">&#128101;</div>
+      <h2>Clientes</h2>
+      <p>Ranking de clientes, concentração de receita, inadimplência e novos clientes no mês.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+    <a class="hub-card hidden" href="/financeiro">
+      <div class="hub-icon">&#128176;</div>
+      <h2>Contas a Receber</h2>
+      <p>Aging de recebíveis, DSO, previsão de entradas e títulos vencidos por cliente.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+    <a class="hub-card" href="/crm/tarefas">
+      <div class="hub-icon">&#9989;</div>
+      <h2>Tarefas do CRM</h2>
+      <p>Tarefas do dia e atrasadas por vendedor, com cliente e oportunidade vinculados.</p>
+      <div class="hub-arrow">Acessar &rarr;</div>
+    </a>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    async function carregarStatus() {
+      try {
+        const r = await fetch('/api/crm/status');
+        if (!r.ok) return;
+        const s = await r.json();
+        const txt = s.ultima_atualizacao
+          ? `Atualizado em ${s.ultima_atualizacao}` + (s.proxima_atualizacao ? ` · Próximo: ${s.proxima_atualizacao}` : '')
+          : 'Aguardando primeira carga...';
+        document.getElementById('status-txt').textContent = txt;
+        if (s.erro) showError(s.erro);
+      } catch {}
+    }
+
+    async function carregarKpis() {
+      try {
+        ['kpi-vencido','kpi-carteira'].forEach(id => document.getElementById(id)?.closest('.kpi-card')?.classList.add('hidden'));
+        const r = await fetch('/api/crm/data');
+        if (!r.ok) return;
+        const d = await r.json();
+
+        const pipeline = (d.oportunidades || []).reduce((s, o) => s + (o.nValor || 0), 0);
+        document.getElementById('kpi-pipeline').textContent = fmtBrl(pipeline);
+        document.getElementById('kpi-ops').textContent = (d.oportunidades || []).length;
+        document.getElementById('kpi-tarefas-atrasadas').textContent = (d.tarefas_atrasadas || []).length;
+        document.getElementById('kpi-clientes').textContent = (d.clientes || []).length;
+
+        const aging = d.aging || {};
+        document.getElementById('kpi-vencido').textContent = aging.total_vencido_fmt || '—';
+        document.getElementById('kpi-carteira').textContent = aging.total_carteira_fmt || '—';
+      } catch {}
+    }
+
+    function fmtBrl(v) {
+      return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    createCrmRefreshController({
+      reload: async () => Promise.all([carregarStatus(), carregarKpis()]),
+    });
+
+    carregarStatus();
+    carregarKpis();
+  </script>
+</body>
+</html>

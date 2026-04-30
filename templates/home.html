@@ -94,8 +94,9 @@
   <nav class="app-nav">
     <a class="nav-brand" href="/home">Intervidro</a>
     <div class="nav-links">
+      <a class="nav-item active" href="/home">Início</a>
       {% for dashboard in dashboards %}
-      <a class="nav-item" href="{{ dashboard.href }}">{{ dashboard.title.split('—')[0].strip() }}</a>
+      <a class="nav-item" href="{{ dashboard.href }}">{{ dashboard.title }}</a>
       {% endfor %}
       <form method="post" action="/logout">
         <button class="btn-logout" type="submit">Sair</button>
@@ -122,5 +123,4 @@
   </div>
 </body>
 </html>
-
 

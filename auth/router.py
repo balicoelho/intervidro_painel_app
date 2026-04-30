@@ -151,8 +151,58 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)):
             "description": "Visão comercial com foco em cliente, pedido, etapa, corte e entrega.",
             "roles": {"admin", "pcp", "comercial"},
         },
+        {
+            "key": "crm",
+            "href": "/crm",
+            "icon": "&#127942;",
+            "title": "CRM — Gestão Comercial",
+            "description": "Funil de vendas, clientes, resultado comercial e tarefas do time comercial.",
+            "roles": {"admin", "comercial"},
+        },
+        {
+            "key": "financeiro",
+            "href": "/financeiro",
+            "icon": "&#128176;",
+            "title": "Financeiro",
+            "description": "Contas a receber, aging de recebiveis, vencidos e previsao de entradas.",
+            "roles": {"admin"},
+        },
     ]
     role = getattr(user, "role", "pcp") or "pcp"
+    dashboards = [
+        {
+            "key": "estoque",
+            "href": "/estoque",
+            "icon": "&#128230;",
+            "title": "Estoque",
+            "description": "Saldo de chapas, bloqueados, previsao de saida e disponibilidade por medida.",
+            "roles": {"admin", "pcp", "comercial"},
+        },
+        {
+            "key": "pcp",
+            "href": "/pcp",
+            "icon": "&#127981;",
+            "title": "PCP",
+            "description": "Programacao de corte, entregas, kanban e visao comercial da producao.",
+            "roles": {"admin", "pcp", "comercial"},
+        },
+        {
+            "key": "crm",
+            "href": "/crm",
+            "icon": "&#127942;",
+            "title": "CRM",
+            "description": "Funil de vendas, clientes, resultado comercial e tarefas do time comercial.",
+            "roles": {"admin", "comercial"},
+        },
+        {
+            "key": "financeiro",
+            "href": "/financeiro",
+            "icon": "&#128176;",
+            "title": "Financeiro",
+            "description": "Contas a receber, aging de recebiveis, vencidos e previsao de entradas.",
+            "roles": {"admin"},
+        },
+    ]
     visible_dashboards = [item for item in dashboards if role in item["roles"]]
     return templates.TemplateResponse(
         request,

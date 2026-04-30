@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarefas CRM | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item active" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Tarefas do CRM</h1>
+      <p class="muted" id="status-txt">Carregando...</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="loading" class="loading-msg">Carregando dados...</div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid hidden" id="kpi-section">
+    <div class="kpi-card"><div class="kpi-label">Tarefas Hoje</div><div class="kpi-value" id="kpi-hoje">—</div></div>
+    <div class="kpi-card danger"><div class="kpi-label">Atrasadas</div><div class="kpi-value" id="kpi-atrasadas">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Esta Semana</div><div class="kpi-value" id="kpi-semana">—</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Maior Atraso</div><div class="kpi-value" id="kpi-maior-atraso">—</div></div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters hidden" id="filters-section">
+    <div class="filter-group">
+      <label>Vendedor</label>
+      <select id="f-vendedor"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Tipo de Tarefa</label>
+      <select id="f-tipo"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group search">
+      <label>Buscar por cliente</label>
+      <input type="text" id="f-busca" placeholder="Nome do cliente...">
+    </div>
+    <button class="btn-clear" id="btn-clear">Limpar filtros</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs hidden" id="tabs-section">
+    <button class="tab-btn active" data-tab="hoje">Hoje <span id="badge-hoje" class="badge badge-neutral" style="margin-left:4px">0</span></button>
+    <button class="tab-btn" data-tab="atrasadas">Atrasadas <span id="badge-atrasadas" class="badge badge-danger" style="margin-left:4px">0</span></button>
+    <button class="tab-btn" data-tab="semana">Esta Semana <span id="badge-semana" class="badge badge-neutral" style="margin-left:4px">0</span></button>
+  </div>
+
+  <!-- Tabelas por tab -->
+  <div id="tab-hoje" class="tab-content active hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-tab-col="hoje" data-col="cNomeVendedor">Vendedor</th>
+            <th data-tab-col="hoje" data-col="cNomeCliente">Cliente</th>
+            <th data-tab-col="hoje" data-col="ref_display">Oportunidade</th>
+            <th data-tab-col="hoje" data-col="cNomTarefa">Tarefa</th>
+            <th data-tab-col="hoje" data-col="cTipoTarefa">Tipo</th>
+            <th data-tab-col="hoje" data-col="dDataVencimento">Vencimento</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-hoje"></tbody>
+        <tfoot id="tfoot-hoje"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-hoje" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <div id="tab-atrasadas" class="tab-content hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-tab-col="atrasadas" data-col="dias_atraso">Atraso</th>
+            <th data-tab-col="atrasadas" data-col="cNomeVendedor">Vendedor</th>
+            <th data-tab-col="atrasadas" data-col="cNomeCliente">Cliente</th>
+            <th data-tab-col="atrasadas" data-col="ref_display">Oportunidade</th>
+            <th data-tab-col="atrasadas" data-col="cNomTarefa">Tarefa</th>
+            <th data-tab-col="atrasadas" data-col="cTipoTarefa">Tipo</th>
+            <th data-tab-col="atrasadas" data-col="dDataVencimento">Vencimento</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-atrasadas"></tbody>
+        <tfoot id="tfoot-atrasadas"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-atrasadas" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <div id="tab-semana" class="tab-content hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-tab-col="semana" data-col="dDataVencimento">Vencimento</th>
+            <th data-tab-col="semana" data-col="cNomeVendedor">Vendedor</th>
+            <th data-tab-col="semana" data-col="cNomeCliente">Cliente</th>
+            <th data-tab-col="semana" data-col="ref_display">Oportunidade</th>
+            <th data-tab-col="semana" data-col="cNomTarefa">Tarefa</th>
+            <th data-tab-col="semana" data-col="cTipoTarefa">Tipo</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-semana"></tbody>
+        <tfoot id="tfoot-semana"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-semana" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    let rawHoje = [], rawAtrasadas = [], rawSemana = [];
+    let sortCols = { hoje: 'cNomeVendedor', atrasadas: 'dias_atraso', semana: 'dDataVencimento' };
+    let sortDirs = { hoje: 1, atrasadas: -1, semana: 1 };
+    let activeTab = 'hoje';
+
+    async function carregar() {
+      try {
+        const [dr, sr] = await Promise.all([fetch('/api/crm/data'), fetch('/api/crm/status')]);
+        if (!dr.ok) throw new Error('Erro ao carregar dados');
+        const d = await dr.json();
+        const s = sr.ok ? await sr.json() : {};
+
+        rawHoje = d.tarefas_hoje || [];
+        rawAtrasadas = d.tarefas_atrasadas || [];
+        rawSemana = d.tarefas_semana || [];
+
+        document.getElementById('status-txt').textContent =
+          s.ultima_atualizacao ? `Atualizado em ${s.ultima_atualizacao}` : 'Dados carregados';
+        if (s.erro) showError(s.erro);
+
+        popularFiltros();
+        renderTudo();
+        document.getElementById('loading').classList.add('hidden');
+        ['kpi-section','filters-section','tabs-section','tab-hoje','tab-atrasadas','tab-semana'].forEach(id =>
+          document.getElementById(id).classList.remove('hidden')
+        );
+        // Ativa a tab correta
+        document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+        document.getElementById('tab-' + activeTab).classList.add('active');
+      } catch(e) {
+        document.getElementById('loading').textContent = 'Erro ao carregar.';
+        showError(e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    function popularFiltros() {
+      const all = [...rawHoje, ...rawAtrasadas, ...rawSemana];
+      const vendedores = [...new Set(all.map(t => t.cNomeVendedor).filter(Boolean))].sort();
+      const tipos = [...new Set(all.map(t => t.cTipoTarefa).filter(Boolean))].sort();
+      const sv = document.getElementById('f-vendedor');
+      const st = document.getElementById('f-tipo');
+      vendedores.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sv.appendChild(o); });
+      tipos.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; st.appendChild(o); });
+    }
+
+    function aplicarFiltros(lista) {
+      const vendedor = document.getElementById('f-vendedor').value;
+      const tipo = document.getElementById('f-tipo').value;
+      const busca = document.getElementById('f-busca').value.toLowerCase();
+      return lista.filter(t => {
+        if (vendedor && t.cNomeVendedor !== vendedor) return false;
+        if (tipo && t.cTipoTarefa !== tipo) return false;
+        if (busca && !t.cNomeCliente.toLowerCase().includes(busca)) return false;
+        return true;
+      });
+    }
+
+    function renderTudo() {
+      const hoje = aplicarFiltros(rawHoje);
+      const atrasadas = aplicarFiltros(rawAtrasadas);
+      const semana = aplicarFiltros(rawSemana);
+
+      // KPIs (sempre sobre dados brutos sem filtro)
+      document.getElementById('kpi-hoje').textContent = rawHoje.length;
+      document.getElementById('kpi-atrasadas').textContent = rawAtrasadas.length;
+      document.getElementById('kpi-semana').textContent = rawSemana.length;
+      const maiorAtraso = rawAtrasadas.length ? Math.max(...rawAtrasadas.map(t => t.dias_atraso||0)) : 0;
+      document.getElementById('kpi-maior-atraso').textContent = maiorAtraso > 0 ? maiorAtraso + ' dias' : '—';
+
+      // Badges
+      document.getElementById('badge-hoje').textContent = hoje.length;
+      document.getElementById('badge-atrasadas').textContent = atrasadas.length;
+      document.getElementById('badge-semana').textContent = semana.length;
+
+      renderTabela('hoje', hoje, ['cNomeVendedor','cNomeCliente','ref_display','cNomTarefa','cTipoTarefa','dDataVencimento']);
+      renderTabela('atrasadas', atrasadas, ['dias_atraso','cNomeVendedor','cNomeCliente','ref_display','cNomTarefa','cTipoTarefa','dDataVencimento']);
+      renderTabela('semana', semana, ['dDataVencimento','cNomeVendedor','cNomeCliente','ref_display','cNomTarefa','cTipoTarefa']);
+    }
+
+    function renderTabela(tab, tarefas, cols) {
+      const sorted = [...tarefas].sort((a,b) => {
+        const va = a[sortCols[tab]]??'', vb = b[sortCols[tab]]??'';
+        return typeof va==='number' ? (va-vb)*sortDirs[tab] : String(va).localeCompare(String(vb))*sortDirs[tab];
+      });
+
+      const tbody = document.getElementById('tbody-' + tab);
+      tbody.innerHTML = sorted.map(t => {
+        const cells = cols.map(col => {
+          if (col === 'dias_atraso') {
+            return `<td><span class="badge badge-danger">${t.dias_atraso != null ? t.dias_atraso + 'd' : '—'}</span></td>`;
+          }
+          if (col === 'cNomeCliente') return `<td><strong>${esc(t.cNomeCliente)||'—'}</strong></td>`;
+          if (col === 'ref_display') {
+            return t.ref_display
+              ? `<td><span class="badge badge-neutral">${esc(t.ref_display)}</span></td>`
+              : '<td>—</td>';
+          }
+          return `<td>${esc(t[col])||'—'}</td>`;
+        });
+        return `<tr>${cells.join('')}</tr>`;
+      }).join('');
+
+      document.getElementById('tfoot-' + tab).innerHTML =
+        `<tr><td colspan="${cols.length}"><strong>${sorted.length} tarefa(s)</strong></td></tr>`;
+      document.getElementById('count-' + tab).textContent = `${sorted.length} tarefa(s) exibida(s)`;
+    }
+
+    function esc(s) {
+      return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b===btn));
+        document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+        document.getElementById('tab-' + activeTab).classList.add('active');
+      });
+    });
+
+    // Filtros
+    ['f-vendedor','f-tipo'].forEach(id => document.getElementById(id).addEventListener('change', renderTudo));
+    document.getElementById('f-busca').addEventListener('input', renderTudo);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      document.getElementById('f-vendedor').value = '';
+      document.getElementById('f-tipo').value = '';
+      document.getElementById('f-busca').value = '';
+      renderTudo();
+    });
+
+    // Ordenação por tab
+    document.querySelectorAll('thead th[data-tab-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const tab = th.dataset.tabCol;
+        const col = th.dataset.col;
+        if (sortCols[tab] === col) sortDirs[tab] *= -1;
+        else { sortCols[tab] = col; sortDirs[tab] = -1; }
+        th.closest('table').querySelectorAll('th').forEach(h => h.classList.remove('sort-asc','sort-desc'));
+        th.classList.add(sortDirs[tab]===1?'sort-asc':'sort-desc');
+        renderTudo();
+      });
+    });
+
+    createCrmRefreshController({ reload: carregar });
+
+    carregar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funil de Vendas | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Início</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item active" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Funil de Vendas</h1>
+      <p class="muted" id="status-txt">Carregando...</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btn-refresh">&#8635; Atualizar</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="loading" class="loading-msg">Carregando dados...</div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid hidden" id="kpi-section">
+    <div class="kpi-card"><div class="kpi-label">Pipeline Total</div><div class="kpi-value" id="kpi-pipeline">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Oportunidades</div><div class="kpi-value" id="kpi-total">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Ticket Médio</div><div class="kpi-value" id="kpi-ticket">—</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Vencendo em 30d</div><div class="kpi-value" id="kpi-vencendo">—</div></div>
+    <div class="kpi-card warn"><div class="kpi-label">Já Vencidas</div><div class="kpi-value" id="kpi-vencidas">—</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row hidden" id="charts-section">
+    <div class="chart-card">
+      <h3>Valor por Etapa do Funil</h3>
+      <canvas id="chart-etapas"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Quantidade por Etapa</h3>
+      <canvas id="chart-qtd"></canvas>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters hidden" id="filters-section">
+    <div class="filter-group">
+      <label>Vendedor</label>
+      <select id="f-vendedor"><option value="">Todos</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Etapa</label>
+      <select id="f-etapa"><option value="">Todas</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Previsão de fechamento</label>
+      <div class="btn-group" id="f-prazo-group">
+        <button data-val="" class="active">Todos</button>
+        <button data-val="30">30d</button>
+        <button data-val="60">60d</button>
+        <button data-val="90">90d</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>Valor mínimo (R$)</label>
+      <input type="number" id="f-valor-min" placeholder="0" min="0" style="width:120px">
+    </div>
+    <button class="btn-clear" id="btn-clear">Limpar filtros</button>
+  </div>
+
+  <!-- Kanban -->
+  <div id="kanban-section" class="hidden">
+    <h3 style="font-size:0.9rem;color:var(--primary);margin:0 0 8px">Pipeline por Etapa</h3>
+    <div class="kanban" id="kanban"></div>
+  </div>
+
+  <!-- Tabela: vencendo em breve -->
+  <div id="table-section" class="hidden">
+    <h3 style="font-size:0.9rem;color:var(--primary);margin:0 0 8px">Todas as Oportunidades</h3>
+    <div class="table-wrap">
+      <table id="tabela">
+        <thead>
+          <tr>
+            <th data-col="cNomeCliente">Cliente</th>
+            <th data-col="ref_display">Ref.</th>
+            <th data-col="cDescEtapa">Etapa</th>
+            <th data-col="nValor" class="text-right">Valor</th>
+            <th data-col="cNomeVendedor">Vendedor</th>
+            <th data-col="dDataPrevFechamento">Prev. Fechamento</th>
+            <th data-col="dias_aberto">Dias Aberto</th>
+            <th data-col="cStatus">Status</th>
+            <th data-col="dias_no_status">Dias Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <p class="muted" id="count-txt" style="margin-top:6px;font-size:0.78rem"></p>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script src="/static/crm/refresh.js"></script>
+  <script>
+    let allOps = [], allEtapas = [];
+    let sortCol = 'nValor', sortDir = -1;
+    let prazoSel = '';
+    let statusSel = 'A';
+    const STATUS_LABELS = { A: 'Ativo', V: 'Conquistado', P: 'Perdido', C: 'Cancelado', S: 'Suspenso' };
+
+    const fmtBrl = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const today = new Date(); today.setHours(0,0,0,0);
+
+    function parseDateBr(s) {
+      if (!s) return null;
+      const p = s.split('/');
+      if (p.length === 3) return new Date(+p[2], +p[1]-1, +p[0]);
+      return new Date(s);
+    }
+
+    function ensureAnalysisLayout() {
+      // Resultado e qualidade agora ficam em telas dedicadas.
+    }
+
+    async function carregar() {
+      try {
+        const [dr, sr] = await Promise.all([
+          fetch('/api/crm/data'),
+          fetch('/api/crm/status'),
+        ]);
+        if (!dr.ok) throw new Error('Erro ao carregar dados');
+        const d = await dr.json();
+        const s = sr.ok ? await sr.json() : {};
+
+        allOps = d.oportunidades || [];
+        allEtapas = d.etapas_funil || [];
+        ensureAnalysisLayout();
+
+        document.getElementById('status-txt').textContent =
+          s.ultima_atualizacao ? `Atualizado em ${s.ultima_atualizacao}` : 'Dados carregados';
+        if (s.erro) showError(s.erro);
+
+        popularFiltros();
+        renderTudo();
+        document.getElementById('loading').classList.add('hidden');
+        ['kpi-section','charts-section','filters-section','kanban-section','table-section'].forEach(id =>
+          document.getElementById(id).classList.remove('hidden')
+        );
+      } catch (e) {
+        document.getElementById('loading').textContent = 'Erro ao carregar. Tente atualizar.';
+        showError(e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    function popularFiltros() {
+      const vendedores = [...new Set(allOps.map(o => o.cNomeVendedor).filter(Boolean))].sort();
+      const etapas = [...new Set(allOps.map(o => o.cDescEtapa).filter(Boolean))].sort();
+      const sv = document.getElementById('f-vendedor');
+      const se = document.getElementById('f-etapa');
+      vendedores.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sv.appendChild(o); });
+      etapas.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; se.appendChild(o); });
+    }
+
+    function filtrar() {
+      const vendedor = document.getElementById('f-vendedor').value;
+      const etapa = document.getElementById('f-etapa').value;
+      const valorMin = parseFloat(document.getElementById('f-valor-min').value) || 0;
+
+      return allOps.filter(o => {
+        if (statusSel && o.status_funil !== statusSel) return false;
+        if (vendedor && o.cNomeVendedor !== vendedor) return false;
+        if (etapa && o.cDescEtapa !== etapa) return false;
+        if (o.nValor < valorMin) return false;
+        if (prazoSel) {
+          const dt = parseDateBr(o.dDataPrevFechamento);
+          if (!dt) return false;
+          const dias = Math.round((dt - today) / 86400000);
+          if (dias > +prazoSel || dias < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    let chartEtapas, chartQtd, chartStatus, chartMotivos, chartAging;
+
+    function renderTudo() {
+      const ops = filtrar();
+      renderKpis(ops);
+      renderCharts(ops);
+      renderKanban(ops);
+      renderTabela(ops);
+    }
+
+    function renderKpis(ops) {
+      const pipeline = ops.reduce((s, o) => s + o.nValor, 0);
+      const ticket = ops.length ? pipeline / ops.length : 0;
+      const hoje30 = new Date(today); hoje30.setDate(hoje30.getDate() + 30);
+      const vencendo = ops.filter(o => {
+        const dt = parseDateBr(o.dDataPrevFechamento);
+        return dt && dt >= today && dt <= hoje30;
+      }).length;
+      const vencidas = ops.filter(o => o.vencida).length;
+      const paradas = ops.filter(o => (o.dias_no_status || 0) > 60).length;
+
+      document.getElementById('kpi-pipeline').textContent = fmtBrl(pipeline);
+      document.getElementById('kpi-total').textContent = ops.length;
+      document.getElementById('kpi-ticket').textContent = fmtBrl(ticket);
+      document.getElementById('kpi-vencendo').textContent = vencendo;
+      document.getElementById('kpi-vencidas').textContent = vencidas;
+      const paradasEl = document.getElementById('kpi-paradas');
+      if (paradasEl) paradasEl.textContent = paradas;
+    }
+
+    function soma(rows) {
+      return rows.reduce((acc, o) => acc + (Number(o.nValor) || 0), 0);
+    }
+
+    function porStatus(status) {
+      return allOps.filter(o => o.status_funil === status);
+    }
+
+    function renderResultado(ops) {
+      if (!document.getElementById('resultado-section')) return;
+      const ativos = porStatus('A'), ganhos = porStatus('V'), perdidos = porStatus('P');
+      const cancelados = [...porStatus('C'), ...porStatus('S')];
+      const baseConversao = ganhos.length + perdidos.length + cancelados.length;
+      const conversao = baseConversao ? Math.round(ganhos.length / baseConversao * 100) : 0;
+      const semPrev = ops.filter(o => !parseDateBr(o.dDataPrevFechamento)).length;
+
+      document.getElementById('kpi-st-a').textContent = fmtBrl(soma(ativos));
+      document.getElementById('kpi-st-a-qtd').textContent = `${ativos.length} oportunidade(s)`;
+      document.getElementById('kpi-st-v').textContent = fmtBrl(soma(ganhos));
+      document.getElementById('kpi-st-v-qtd').textContent = `${ganhos.length} oportunidade(s)`;
+      document.getElementById('kpi-st-p').textContent = fmtBrl(soma(perdidos));
+      document.getElementById('kpi-st-p-qtd').textContent = `${perdidos.length} oportunidade(s)`;
+      document.getElementById('kpi-st-cs').textContent = fmtBrl(soma(cancelados));
+      document.getElementById('kpi-st-cs-qtd').textContent = `${cancelados.length} oportunidade(s)`;
+      document.getElementById('kpi-conversao').textContent = `${conversao}%`;
+      document.getElementById('kpi-sem-previsao').textContent = semPrev;
+    }
+
+    function renderAnalysisCharts(ops) {
+      if (!document.getElementById('analysis-section')) return;
+      const statusKeys = ['A','V','P','C','S'];
+      const statusLabels = statusKeys.map(k => STATUS_LABELS[k]);
+      const statusValues = statusKeys.map(k => soma(ops.filter(o => o.status_funil === k)));
+      if (chartStatus) chartStatus.destroy();
+      chartStatus = new Chart(document.getElementById('chart-status'), {
+        type: 'bar',
+        data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: ['#0b4f6c','#166534','#9f1239','#92400e','#6b7280'] }] },
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtBrl(ctx.raw) } } }, scales: { y: { ticks: { callback: v => fmtBrl(v) } } }, responsive: true, maintainAspectRatio: true }
+      });
+
+      const motivoMap = {};
+      ops.filter(o => ['P','C','S'].includes(o.status_funil)).forEach(o => {
+        const motivo = o.cMotivo || 'Sem motivo';
+        motivoMap[motivo] = (motivoMap[motivo] || 0) + (Number(o.nValor) || 0);
+      });
+      const motivos = Object.entries(motivoMap).sort((a,b) => b[1] - a[1]).slice(0, 8);
+      if (chartMotivos) chartMotivos.destroy();
+      chartMotivos = new Chart(document.getElementById('chart-motivos'), {
+        type: 'bar',
+        data: { labels: motivos.map(m => m[0]), datasets: [{ data: motivos.map(m => m[1]), backgroundColor: '#9f1239' }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtBrl(ctx.raw) } } }, scales: { x: { ticks: { callback: v => fmtBrl(v) } } }, responsive: true, maintainAspectRatio: true }
+      });
+
+      const aging = { '0-30d': 0, '31-60d': 0, '61-90d': 0, '+90d': 0 };
+      ops.filter(o => o.status_funil === 'A').forEach(o => {
+        const dias = Number(o.dias_no_status || 0);
+        const key = dias <= 30 ? '0-30d' : dias <= 60 ? '31-60d' : dias <= 90 ? '61-90d' : '+90d';
+        aging[key] += Number(o.nValor) || 0;
+      });
+      if (chartAging) chartAging.destroy();
+      chartAging = new Chart(document.getElementById('chart-aging'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(aging), datasets: [{ data: Object.values(aging), backgroundColor: ['#166534','#fbbf24','#f97316','#9f1239'] }] },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtBrl(ctx.raw)}` } } }, responsive: true, maintainAspectRatio: true }
+      });
+    }
+
+    function renderCharts(ops) {
+      // Agrega por etapa baseado nas ops filtradas
+      const porEtapa = {};
+      ops.forEach(o => {
+        if (!porEtapa[o.cDescEtapa]) porEtapa[o.cDescEtapa] = { valor: 0, qtd: 0 };
+        porEtapa[o.cDescEtapa].valor += o.nValor;
+        porEtapa[o.cDescEtapa].qtd += 1;
+      });
+      const etapas = Object.keys(porEtapa);
+      const valores = etapas.map(e => porEtapa[e].valor);
+      const qtds = etapas.map(e => porEtapa[e].qtd);
+      const cores = ['#0b4f6c','#1a6d8e','#2a8bb0','#3aa9d2','#6fc3e0','#a8dced','#d0eef8'];
+
+      if (chartEtapas) chartEtapas.destroy();
+      chartEtapas = new Chart(document.getElementById('chart-etapas'), {
+        type: 'bar',
+        data: {
+          labels: etapas,
+          datasets: [{ label: 'Valor (R$)', data: valores, backgroundColor: cores.slice(0, etapas.length) }]
+        },
+        options: {
+          indexAxis: 'y',
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtBrl(ctx.raw) } } },
+          scales: { x: { ticks: { callback: v => fmtBrl(v) } } },
+          responsive: true, maintainAspectRatio: true,
+        }
+      });
+
+      if (chartQtd) chartQtd.destroy();
+      chartQtd = new Chart(document.getElementById('chart-qtd'), {
+        type: 'doughnut',
+        data: {
+          labels: etapas,
+          datasets: [{ data: qtds, backgroundColor: cores.slice(0, etapas.length) }]
+        },
+        options: {
+          plugins: { legend: { position: 'bottom' } },
+          responsive: true, maintainAspectRatio: true,
+        }
+      });
+    }
+
+    function renderKanban(ops) {
+      // Agrupa por etapa (mantém ordem das etapas globais)
+      const ordem = allEtapas.map(e => e.cDescEtapa);
+      const etapasPresentes = [...new Set(ops.map(o => o.cDescEtapa))];
+      const etapasOrdenadas = [
+        ...ordem.filter(e => etapasPresentes.includes(e)),
+        ...etapasPresentes.filter(e => !ordem.includes(e)),
+      ];
+
+      const porEtapa = {};
+      ops.forEach(o => {
+        if (!porEtapa[o.cDescEtapa]) porEtapa[o.cDescEtapa] = [];
+        porEtapa[o.cDescEtapa].push(o);
+      });
+
+      const kanban = document.getElementById('kanban');
+      kanban.innerHTML = '';
+      etapasOrdenadas.forEach(etapa => {
+        const cards = porEtapa[etapa] || [];
+        const total = cards.reduce((s, o) => s + o.nValor, 0);
+        const col = document.createElement('div');
+        col.className = 'kanban-col';
+        col.innerHTML = `
+          <div class="kanban-col-header">
+            <span>${etapa}</span>
+            <span class="col-value">${cards.length} · ${fmtBrl(total)}</span>
+          </div>
+          <div class="kanban-cards">
+            ${cards.map(o => `
+              <div class="kanban-card${o.vencida ? ' vencida' : ''}">
+                <div class="kc-cliente">${esc(o.cNomeCliente) || '—'}</div>
+                <div class="kc-ref">${esc(o.ref_display)}</div>
+                <div class="kc-row">
+                  <span class="kc-valor">${fmtBrl(o.nValor)}</span>
+                  <span class="kc-dias">${o.cNomeVendedor || ''}</span>
+                </div>
+                ${o.dDataPrevFechamento ? `<div class="kc-ref">Prev: ${esc(o.dDataPrevFechamento)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>`;
+        kanban.appendChild(col);
+      });
+    }
+
+    function renderTabela(ops) {
+      const sorted = [...ops].sort((a, b) => {
+        const va = sortCol.toLowerCase().includes('data') || sortCol.startsWith('d')
+          ? (parseDateBr(a[sortCol])?.getTime() || 0)
+          : (a[sortCol] ?? '');
+        const vb = sortCol.toLowerCase().includes('data') || sortCol.startsWith('d')
+          ? (parseDateBr(b[sortCol])?.getTime() || 0)
+          : (b[sortCol] ?? '');
+        return typeof va === 'number' ? (va - vb) * sortDir : String(va).localeCompare(String(vb)) * sortDir;
+      });
+
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = sorted.map(o => `<tr>
+        <td>${esc(o.cNomeCliente) || '—'}</td>
+        <td><span class="badge badge-neutral">${esc(o.ref_display)}</span></td>
+        <td>${esc(o.cDescEtapa)}</td>
+        <td class="text-right">${fmtBrl(o.nValor)}</td>
+        <td>${esc(o.cNomeVendedor) || '—'}</td>
+        <td${o.vencida ? ' class="text-danger"' : ''}>${esc(o.dDataPrevFechamento) || '—'}</td>
+        <td>${o.dias_aberto != null ? o.dias_aberto + 'd' : '—'}</td>
+        <td>${esc(o.cStatus) || '—'}</td>
+        <td>${o.dias_no_status != null ? o.dias_no_status + 'd' : '—'}</td>
+      </tr>`).join('');
+
+      const totalVal = sorted.reduce((s, o) => s + o.nValor, 0);
+      document.getElementById('tfoot').innerHTML = `<tr>
+        <td colspan="3"><strong>${sorted.length} oportunidade(s)</strong></td>
+        <td class="text-right"><strong>${fmtBrl(totalVal)}</strong></td>
+        <td colspan="5"></td>
+      </tr>`;
+      document.getElementById('count-txt').textContent = `${sorted.length} oportunidade(s) exibida(s)`;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Eventos de filtro
+    ['f-vendedor','f-etapa','f-valor-min'].forEach(id =>
+      document.getElementById(id).addEventListener('change', renderTudo)
+    );
+    document.getElementById('f-valor-min').addEventListener('input', renderTudo);
+
+    document.getElementById('f-prazo-group').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      prazoSel = btn.dataset.val;
+      document.querySelectorAll('#f-prazo-group button').forEach(b => b.classList.toggle('active', b === btn));
+      renderTudo();
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      statusSel = 'A';
+      document.getElementById('f-vendedor').value = '';
+      document.getElementById('f-etapa').value = '';
+      document.getElementById('f-valor-min').value = '';
+      prazoSel = '';
+      document.querySelectorAll('#f-status-group button').forEach(b => b.classList.toggle('active', b.dataset.val === 'A'));
+      document.querySelectorAll('#f-prazo-group button').forEach((b, i) => b.classList.toggle('active', i === 0));
+      renderTudo();
+    });
+
+    // Ordenação de tabela
+    document.querySelectorAll('thead th[data-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.col;
+        if (sortCol === col) sortDir *= -1;
+        else { sortCol = col; sortDir = -1; }
+        document.querySelectorAll('thead th').forEach(h => h.classList.remove('sort-asc','sort-desc'));
+        th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+        renderTabela(filtrar());
+      });
+    });
+
+    createCrmRefreshController({
+      reload: async () => {
+        allOps = [];
+        allEtapas = [];
+        await carregar();
+      },
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

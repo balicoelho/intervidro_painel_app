@@ -22,7 +22,7 @@ def _get_estado(request: Request) -> EstadoDashboard:
 @router.get("/estoque")
 async def pagina_estoque(
     request: Request,
-    _user=Depends(require_roles("comercial")),
+    _user=Depends(require_roles("pcp", "comercial")),
 ) -> HTMLResponse:
     if not DASHBOARD_HTML.exists():
         raise HTTPException(status_code=404, detail="Arquivo do dashboard não encontrado.")
@@ -32,7 +32,7 @@ async def pagina_estoque(
 @router.get("/api/estoque")
 async def api_estoque(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     estado: EstadoDashboard = _get_estado(request)
     return JSONResponse(estado.snapshot())
@@ -41,7 +41,7 @@ async def api_estoque(
 @router.post("/api/estoque/refresh")
 async def api_estoque_refresh(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     estado: EstadoDashboard = _get_estado(request)
     snapshot = await atualizar_cache(estado)

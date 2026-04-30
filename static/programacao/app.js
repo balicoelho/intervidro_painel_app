@@ -27,6 +27,7 @@ const state = {
 };
 let _refreshWatchTimer = null;
 let _refreshBtnTimer = null;
+const DATE_COLUMNS = new Set(["dt_previsao", "dt_inicio", "dt_conclusao"]);
 
 const dom = {
   filterMes: document.getElementById("filter-mes"),
@@ -326,6 +327,21 @@ function matchesSearch(row, searchText) {
 function compareRows(a, b) {
   const ka = a[state.sortKey] ?? "";
   const kb = b[state.sortKey] ?? "";
+  if (DATE_COLUMNS.has(state.sortKey)) {
+    const da = parseDateBr(ka);
+    const db = parseDateBr(kb);
+
+    if (da && db) {
+      const cmp = da.getTime() - db.getTime();
+      return state.sortDir === "asc" ? cmp : -cmp;
+    }
+
+    if (da || db) {
+      const cmp = da ? -1 : 1;
+      return state.sortDir === "asc" ? cmp : -cmp;
+    }
+  }
+
   const na = asNumber(ka);
   const nb = asNumber(kb);
   let cmp = 0;

@@ -8,7 +8,7 @@ from threading import Thread
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from auth.dependencies import require_roles, require_roles_api
 from auth.html_access import render_static_page_for_user
@@ -40,6 +40,16 @@ async def pagina_programacao(
     return render_static_page_for_user(STATIC_DIR / "index.html", _user)
 
 
+@router.get("/pcp")
+async def pagina_pcp(
+    request: Request,
+    _user=Depends(require_roles("pcp", "comercial")),
+) -> RedirectResponse:
+    role = getattr(_user, "role", "pcp") or "pcp"
+    destino = "/comercial" if role == "comercial" else "/programacao"
+    return RedirectResponse(destino, status_code=302)
+
+
 @router.get("/entregas")
 async def pagina_entregas(
     request: Request,
@@ -51,7 +61,7 @@ async def pagina_entregas(
 @router.get("/entregas-kanban")
 async def pagina_entregas_kanban(
     request: Request,
-    _user=Depends(require_roles("comercial")),
+    _user=Depends(require_roles("pcp", "comercial")),
 ) -> HTMLResponse:
     return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
@@ -59,7 +69,7 @@ async def pagina_entregas_kanban(
 @router.get("/kanban-entregas")
 async def pagina_kanban_entregas_alias(
     request: Request,
-    _user=Depends(require_roles("comercial")),
+    _user=Depends(require_roles("pcp", "comercial")),
 ) -> HTMLResponse:
     return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
@@ -67,7 +77,7 @@ async def pagina_kanban_entregas_alias(
 @router.get("/entregas/kanban")
 async def pagina_entregas_kanban_alias(
     request: Request,
-    _user=Depends(require_roles("comercial")),
+    _user=Depends(require_roles("pcp", "comercial")),
 ) -> HTMLResponse:
     return render_static_page_for_user(STATIC_DIR / "entregas-kanban.html", _user)
 
@@ -75,7 +85,7 @@ async def pagina_entregas_kanban_alias(
 @router.get("/comercial")
 async def pagina_comercial(
     request: Request,
-    _user=Depends(require_roles("comercial")),
+    _user=Depends(require_roles("pcp", "comercial")),
 ) -> HTMLResponse:
     return render_static_page_for_user(STATIC_DIR / "comercial.html", _user)
 
@@ -83,7 +93,7 @@ async def pagina_comercial(
 @router.get("/api/programacao/data")
 async def api_programacao_data(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     state: DashboardState = _get_state(request)
     with state.lock:
@@ -93,7 +103,7 @@ async def api_programacao_data(
 @router.get("/api/programacao/status")
 async def api_programacao_status(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     state: DashboardState = _get_state(request)
     enable_auto_refresh = _get_enable_auto_refresh(request)
@@ -115,7 +125,7 @@ async def api_programacao_status(
 @router.post("/api/programacao/refresh")
 async def api_programacao_refresh(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     enable_auto_refresh = _get_enable_auto_refresh(request)
     scheduler = _get_scheduler(request)
@@ -133,7 +143,7 @@ async def api_programacao_refresh(
 @router.get("/api/entregas-semana")
 async def api_entregas_semana(
     request: Request,
-    _user=Depends(require_roles_api("comercial")),
+    _user=Depends(require_roles_api("pcp", "comercial")),
 ) -> JSONResponse:
     today = now_recife().date()
     start = today - timedelta(days=today.weekday())
