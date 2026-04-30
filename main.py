@@ -194,12 +194,14 @@ from dashboards.estoque.router import router as estoque_router
 from dashboards.programacao.router import router as programacao_router
 from dashboards.producao_webhook.router import router as producao_webhook_router
 from dashboards.comercial.router import router as comercial_router
+from dashboards.satisfacao.router import router as satisfacao_router
 
 app.include_router(auth_router)
 app.include_router(estoque_router)
 app.include_router(programacao_router)
 app.include_router(producao_webhook_router)
 app.include_router(comercial_router)
+app.include_router(satisfacao_router)
 
 
 # ── Entry point ───────────────────────────────────────────────────────────────

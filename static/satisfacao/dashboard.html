@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Satisfacao | Intervidro</title>
+  <link rel="stylesheet" href="/static/shared/nav.css">
+  <link rel="stylesheet" href="/static/crm/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="app-nav access-pending">
+    <a class="nav-brand" href="/home">Intervidro</a>
+    <div class="nav-links">
+      <a class="nav-item" href="/home">Inicio</a>
+      <a class="nav-item" href="/estoque">Estoque</a>
+      <a class="nav-item" href="/pcp">PCP</a>
+      <a class="nav-item active" href="/crm">CRM</a>
+      <a class="nav-item" href="/financeiro">Financeiro</a>
+      <form method="post" action="/logout">
+        <button class="btn-logout" type="submit">Sair</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="section-nav nav-links">
+    <a class="nav-item" href="/crm">Geral</a>
+    <a class="nav-item" href="/crm/funil">Funil</a>
+    <a class="nav-item" href="/crm/resultado">Resultado</a>
+    <a class="nav-item" href="/crm/qualidade">Qualidade</a>
+    <a class="nav-item" href="/crm/clientes">Clientes</a>
+    <a class="nav-item" href="/crm/tarefas">Tarefas</a>
+    <a class="nav-item active" href="/satisfacao">Satisfacao</a>
+  </div>
+
+  <div class="topbar" style="margin-top:8px">
+    <div>
+      <h1>Pesquisa de Satisfacao</h1>
+      <p class="muted">NPS e feedbacks dos pedidos entregues</p>
+    </div>
+    <div class="actions">
+      <select id="periodo">
+        <option value="7">Ultimos 7 dias</option>
+        <option value="30" selected>Ultimos 30 dias</option>
+        <option value="90">Ultimos 90 dias</option>
+        <option value="todos">Todos</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Media das notas</div><div class="kpi-value" id="kpi-media">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">Respondidas</div><div class="kpi-value" id="kpi-respondidas">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">Taxa de resposta</div><div class="kpi-value" id="kpi-taxa">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">NPS</div><div class="kpi-value" id="kpi-nps">-</div></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card"><h3>Distribuicao das notas</h3><canvas id="chart-dist"></canvas></div>
+    <div class="chart-card"><h3>Evolucao da media diaria</h3><canvas id="chart-evo"></canvas></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Pedido</th>
+          <th>Nota</th>
+          <th>Comentario</th>
+          <th>Respondido em</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script src="/static/shared/access.js"></script>
+  <script>
+    let chartDist, chartEvo;
+    const colors = ['#dc2626','#dc2626','#dc2626','#f97316','#f97316','#f97316','#eab308','#eab308','#16a34a','#16a34a'];
+
+    async function carregar() {
+      const periodo = document.getElementById('periodo').value;
+      const res = await fetch(`/api/satisfacao/dados?periodo=${periodo}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('kpi-media').textContent = data.media_nota || '-';
+      document.getElementById('kpi-respondidas').textContent = `${data.total_respondidas}/${data.total_enviadas}`;
+      document.getElementById('kpi-taxa').textContent = `${data.taxa_resposta}%`;
+      document.getElementById('kpi-nps').textContent = data.nps;
+      renderCharts(data);
+      renderTabela(data.respostas || []);
+    }
+
+    function renderCharts(data) {
+      if (chartDist) chartDist.destroy();
+      chartDist = new Chart(document.getElementById('chart-dist'), {
+        type: 'bar',
+        data: {
+          labels: data.distribuicao.map(i => i.nota),
+          datasets: [{ data: data.distribuicao.map(i => i.qtd), backgroundColor: colors }],
+        },
+        options: { plugins: { legend: { display: false } }, responsive: true, maintainAspectRatio: true },
+      });
+      if (chartEvo) chartEvo.destroy();
+      chartEvo = new Chart(document.getElementById('chart-evo'), {
+        type: 'line',
+        data: {
+          labels: data.evolucao.map(i => i.data),
+          datasets: [{ data: data.evolucao.map(i => i.media), borderColor: '#0b4f6c', backgroundColor: 'rgba(11,79,108,.12)', tension: .25 }],
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 10 } }, responsive: true, maintainAspectRatio: true },
+      });
+    }
+
+    function renderTabela(rows) {
+      document.getElementById('tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${esc(r.nome_cliente) || '-'}</td>
+          <td>${esc(r.pedido_venda || r.c_num_op) || '-'}</td>
+          <td>${r.nota ? `<span class="badge ${badgeClass(r.nota)}">${r.nota}</span>` : '-'}</td>
+          <td>${esc(trunc(r.comentario || '', 90)) || '-'}</td>
+          <td>${esc(r.respondido_em) || '-'}</td>
+          <td><span class="badge badge-neutral">${esc(r.status)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function badgeClass(nota) {
+      if (nota <= 6) return 'badge-danger';
+      if (nota <= 8) return 'badge-warn';
+      return 'badge-success';
+    }
+    function trunc(value, max) { return value.length > max ? value.slice(0, max - 1) + '...' : value; }
+    function esc(value) { return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    document.getElementById('periodo').addEventListener('change', carregar);
+    carregar();
+  </script>
+</body>
+</html>

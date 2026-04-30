@@ -22,7 +22,7 @@ class Base(DeclarativeBase):
 
 async def create_tables() -> None:
     """Cria todas as tabelas no banco de dados."""
-    from db.models import User, Session, PasswordResetToken  # noqa: F401
+    from db.models import PasswordResetToken, PesquisaSatisfacao, ProducaoWebhookLog, Session, User  # noqa: F401
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         columns = await conn.run_sync(

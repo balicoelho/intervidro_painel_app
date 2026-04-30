@@ -64,3 +64,21 @@ class ProducaoWebhookLog(Base):
     n_cod_prod: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pedido_venda: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PesquisaSatisfacao(Base):
+    __tablename__ = "pesquisa_satisfacao"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    n_cod_op: Mapped[str] = mapped_column(String(32), nullable=False)
+    c_num_op: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pedido_venda: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    nome_cliente: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    email_cliente: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    email_enviado_para: Mapped[str] = mapped_column(String(255), nullable=False)
+    enviado_em: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    nota: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comentario: Mapped[str | None] = mapped_column(Text, nullable=True)
+    respondido_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pendente")

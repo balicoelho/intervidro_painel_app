@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesquisa de Satisfacao | Intervidro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #1f2937;
+      background: #edf2f7;
+    }
+    .card {
+      width: min(560px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 14px 34px rgba(13,46,78,.12);
+    }
+    .brand {
+      background: #0d2e4e;
+      color: #fff;
+      padding: 24px 28px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      font-size: 1.35rem;
+    }
+    .body { padding: 28px; }
+    h1 { color: #0d2e4e; margin: 0 0 8px; font-size: 1.35rem; }
+    p { color: #4b5563; line-height: 1.55; margin: 0 0 18px; }
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .score {
+      border: 0;
+      border-radius: 999px;
+      height: 44px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 1rem;
+      opacity: .9;
+    }
+    .score.active {
+      outline: 4px solid rgba(13,46,78,.18);
+      transform: scale(1.04);
+      opacity: 1;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px;
+      font: inherit;
+      margin: 8px 0 18px;
+    }
+    .submit {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: #0d2e4e;
+      color: #fff;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .submit:disabled { opacity: .55; cursor: not-allowed; }
+    .message {
+      display: none;
+      padding: 18px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      color: #166534;
+      font-weight: 700;
+      text-align: center;
+    }
+    .message.warn { background: #fffbeb; color: #92400e; }
+    @media (max-width: 480px) {
+      .scores { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .body { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">INTERVIDRO</div>
+    <div class="body">
+      <div id="form-wrap">
+        <h1>Como foi sua experiencia?</h1>
+        <p id="intro"></p>
+        <p><strong>De 1 a 10, qual nota voce daria para a Intervidro?</strong></p>
+        <div class="scores" id="scores"></div>
+        <textarea id="comentario" placeholder="Conta-nos mais sobre sua experiencia..."></textarea>
+        <button class="submit" id="submit" disabled>Enviar avaliacao</button>
+      </div>
+      <div class="message" id="message"></div>
+    </div>
+  </main>
+
+  <script>
+    const PESQUISA = {
+      token: '__TOKEN__',
+      nomeCliente: '__NOME_CLIENTE__',
+      pedidoVenda: '__PEDIDO_VENDA__',
+      status: '__STATUS__',
+      nota: __NOTA__,
+    };
+    let nota = null;
+    const colors = ['#dc2626','#dc2626','#dc2626','#f97316','#f97316','#f97316','#eab308','#eab308','#16a34a','#16a34a'];
+    const scores = document.getElementById('scores');
+    const submit = document.getElementById('submit');
+    const message = document.getElementById('message');
+
+    document.getElementById('intro').textContent = PESQUISA.pedidoVenda
+      ? `Pedido ${PESQUISA.pedidoVenda} entregue. Sua opiniao nos ajuda a melhorar.`
+      : 'Sua opiniao nos ajuda a melhorar.';
+
+    function showMessage(text, warn=false) {
+      document.getElementById('form-wrap').style.display = 'none';
+      message.textContent = text;
+      message.classList.toggle('warn', warn);
+      message.style.display = 'block';
+    }
+
+    if (PESQUISA.status === 'respondido') {
+      showMessage('Voce ja respondeu esta pesquisa. Obrigado!', true);
+    } else {
+      for (let i = 1; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'score';
+        btn.textContent = i;
+        btn.style.background = colors[i - 1];
+        btn.addEventListener('click', () => setNota(i));
+        scores.appendChild(btn);
+      }
+      const fromUrl = Number(new URLSearchParams(location.search).get('nota'));
+      if (fromUrl >= 1 && fromUrl <= 10) setNota(fromUrl);
+    }
+
+    function setNota(value) {
+      nota = value;
+      document.querySelectorAll('.score').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx + 1 === value);
+      });
+      submit.disabled = false;
+    }
+
+    submit.addEventListener('click', async () => {
+      if (!nota) return;
+      submit.disabled = true;
+      const res = await fetch(`/api/pesquisa/${PESQUISA.token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nota,
+          comentario: document.getElementById('comentario').value,
+        }),
+      });
+      if (res.ok) showMessage('Obrigado! Sua avaliacao foi registrada.');
+      else if (res.status === 409) showMessage('Voce ja respondeu esta pesquisa. Obrigado!', true);
+      else {
+        submit.disabled = false;
+        alert('Nao foi possivel enviar sua avaliacao. Tente novamente.');
+      }
+    });
+  </script>
+</body>
+</html>

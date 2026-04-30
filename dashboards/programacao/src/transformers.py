@@ -51,6 +51,7 @@ ETAPAS_POR_CODIGO: dict[str, str] = {
     "30": "Lapidação",
     "40": "Produção concluida",
     "60": "Expedição",
+    "80": "Entregue",
 }
 
 # Regex para extrair o token de medida no formato L*A (ex: "3,21*2,40")
