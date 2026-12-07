@@ -9,7 +9,7 @@ individuais via OmieAPIClient.call().
 import logging
 from typing import Any
 
-from .api_client import OmieAPIClient, OmieAPIError
+from .api_client import OmieAPIClient, OmieAPIError, OmiePedidoNaoEncontrado
 
 logger = logging.getLogger(__name__)
 
@@ -185,8 +185,6 @@ def extrair_descricoes_produtos_por_codigos(
 def extrair_pedidos_por_numeros(
     client: OmieAPIClient,
     numeros_pedido: list[str],
-    max_paginas: int | None = None,
-    page_size: int = 50,
 ) -> list[dict[str, Any]]:
     if not numeros_pedido:
         logger.info("Nenhum número de pedido identificado nas OPs. Etapa ignorada.")
@@ -197,20 +195,24 @@ def extrair_pedidos_por_numeros(
         "=== Extraindo Pedidos (%d número(s) único(s)) ===", len(numeros_set)
     )
 
-    todos_pedidos = client.paginate(
-        endpoint="produtos/pedido",
-        call="ListarPedidos",
-        params={},
-        list_key="pedido_venda_produto",
-        page_size=page_size,
-        max_paginas=max_paginas,
-    )
+    pedidos_filtrados = []
+    for numero in sorted(numeros_set):
+        try:
+            resposta = client.call(
+                endpoint="produtos/pedido",
+                call="ConsultarPedido",
+                params={"numero_pedido": numero},
+            )
+        except OmiePedidoNaoEncontrado:
+            logger.warning("Pedido %s não cadastrado no Omie.", numero)
+            continue
 
-    pedidos_filtrados = [
-        p
-        for p in todos_pedidos
-        if str(p.get("cabecalho", {}).get("numero_pedido", "")) in numeros_set
-    ]
+        pedido = resposta.get("pedido_venda_produto")
+        cabecalho = pedido.get("cabecalho") if isinstance(pedido, dict) else None
+        if not isinstance(cabecalho, dict) or str(cabecalho.get("numero_pedido", "")) != numero:
+            raise OmieAPIError(f"Resposta inesperada ao consultar o pedido {numero}.")
+
+        pedidos_filtrados.append(pedido)
 
     logger.info(
         "%d pedido(s) encontrado(s) para os %d número(s) solicitados.",

@@ -33,6 +33,10 @@ class OmieAPIError(Exception):
     """Raised when Omie returns an API or transport error."""
 
 
+class OmiePedidoNaoEncontrado(OmieAPIError):
+    """Omie confirmed that the requested sales order does not exist."""
+
+
 class OmieAPIClient:
     """HTTP client for Omie API with pagination helpers."""
 
@@ -102,6 +106,14 @@ class OmieAPIClient:
                 )
                 time.sleep(wait_seconds)
                 continue
+
+            if endpoint == "produtos/pedido" and call == "ConsultarPedido":
+                try:
+                    fault = response.json()
+                except ValueError:
+                    fault = None
+                if isinstance(fault, dict) and fault.get("faultcode") == "SOAP-ENV:Client-107":
+                    raise OmiePedidoNaoEncontrado("Pedido não cadastrado no Omie.")
 
             redundant_wait = self._extract_redundant_wait_seconds(response)
             if redundant_wait is not None:

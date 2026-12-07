@@ -27,7 +27,7 @@ Mapeamento de campos confirmado pelos JSONs reais da API:
 
   Rota para o nome do cliente:
     observacoes.cObs → regex → numero_pedido
-    → ListarPedidos.cabecalho.codigo_cliente
+    → ConsultarPedido.pedido_venda_produto.cabecalho.codigo_cliente
     → ListarClientes.codigo_cliente → nome_fantasia / razao_social
 """
 
@@ -527,7 +527,7 @@ def enriquecer_op(
                 cidade = end.get("cidade", "")
                 uf = end.get("uf", "")
         else:
-            nome_cliente = SEM_PEDIDO_VENDA
+            nome_cliente = "Pedido não localizado"
             logger.warning(
                 "Pedido %s não encontrado no lookup de pedidos (OP %s).",
                 numero_pedido,
